@@ -1,3 +1,5 @@
 # Git workflow
 
-After joint approval, commit the foundation once. Create `develop`, then both feature branches from that exact foundation commit. Integrate through review into `develop`; promote tested releases to `main`. Never force push shared branches. Coordinate frozen contract and dependency changes.
+Proposed branches: `main` for stable releases, `develop` for integration, `feature/lathikaa` for Discovery & Intelligence, and `feature/thulasi` for Decision & Action. Both feature branches should begin from the same jointly approved foundation commit. The repository is currently on `feature/frontend`, a legacy branch name; jointly decide how to reconcile it before changing any branch. This document does not create or rename branches.
+
+Each developer implements UI, API, server logic, migrations and tests for their own slice. Merge reviewed feature work into `develop`, run cross-feature contract, mock and RLS checks, then promote tested releases to `main`. Do not force push shared branches or rewrite history. Resolve migration ordering before merge, and have one designated operator apply reviewed migrations to the shared remote Supabase project after integration. Coordinate shared contracts, fixtures, combined MSW files, jobs, dependencies and project configuration. See `feature-ownership.md` and `database-schema.md`.

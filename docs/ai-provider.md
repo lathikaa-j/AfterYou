@@ -1,6 +1,6 @@
 # AI provider
 
-`AiProvider.generate` accepts reasoning or fast tasks, schema, optional model, timeout, abort signal and bounded retry count. `MockAiProvider` supports backend tests. Groq key access is server-side in `src/lib/server/ai/config.ts`; missing key raises a sanitized configuration error. Actual Groq adapter is backend-owned.
+`AiProvider.generate` accepts reasoning or fast tasks, schema, optional model, timeout, abort signal and bounded retry count. `MockAiProvider` supports tests for both full-stack feature slices. Groq key access is server-side in `src/lib/server/ai/config.ts`; missing key raises a sanitized configuration error. Thulasi Ram owns the common Groq adapter and reusable orchestration utilities; both developers review changes to the provider-independent interface.
 
 Both developers will use the same Groq API key, so their activity shares the applicable account limits. Keep the key only in separate local `.env.local` files and deployment settings. Frontend development should stay in mock mode. The later backend adapter should bound retries, honor `Retry-After`, limit concurrent calls, use small input batches, cache suitable results, and validate every response before use. Do not send real personal information to Groq during this phase.
 
