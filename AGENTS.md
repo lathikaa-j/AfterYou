@@ -1,15 +1,25 @@
-# AfterYou collaboration
+# AfterYou agent entry point
 
-## Full-stack feature ownership
+AfterYou is an evidence-driven, human-supervised, multi-agent personal privacy application for Rack It Up 2026 (11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST). The shared foundation is approved; verify code before describing a product feature as working. Use VS Code, Codex and ChatGPT for development. The former name ConsentTrace is retired.
 
-Lathikaa owns Discovery & Intelligence end to end: landing page, authentication, shared application shell and navigation, design system, dashboard, evidence import and validation, Discovery Agent, digital footprint graph, digital relationships, service details, Policy Intelligence Agent and privacy findings. Her ownership includes the corresponding UI, routes, server modules, agents, database migrations and tests. She also owns shared authentication utilities and Supabase client setup.
+## Read before changing code
 
-Thulasi Ram owns Decision & Action end to end: privacy preferences, Decision Agent, personalised recommendations, approval and rejection, request preparation, supported execution, Monitoring Agent, response analysis, request tracking, timelines and follow-up actions. His ownership includes the corresponding UI, routes, server modules, agents, database migrations and tests. He also owns the common Groq adapter and reusable AI orchestration utilities.
+1. Read this file, then [PRD](docs/PRD.md), [architecture](docs/architecture.md), [rules](docs/RULES.md), [tasks](docs/TASKS.md), and [memory](docs/MEMORY.md).
+2. Read [design](docs/DESIGN.md) before UI work. Read relevant specialist documents under `docs/` and inspect actual code, tests, branch, ownership, and task acceptance criteria.
+3. Make focused changes; run appropriate checks. Update `docs/TASKS.md` when status changes, `docs/architecture.md` or `docs/DESIGN.md` when implementation changes, and `docs/MEMORY.md` after significant progress, decisions, or handoffs. Do not mark work complete from a contract or mock alone.
 
-Both jointly own shared API contracts, synthetic fixture interfaces, existing combined MSW state and handlers, database architecture, common job infrastructure, dependency changes, project configuration and integration decisions. See `docs/feature-ownership.md` for the exact file and endpoint map and `docs/database-schema.md` for table and migration ownership.
+## Ownership and collaboration
 
-Do not modify the other developer's feature files without coordination. Discuss cross-feature schema or API changes before implementation. Shared API contracts are frozen only after joint approval; breaking changes require both developers' approval. Coordinate dependency changes and edits to shared files. Avoid unnecessary refactoring and do not overwrite another developer's changes. Do not force-push or rewrite shared Git history. Never commit credentials or personal data. Validate changes before committing. Do not copy complete existing applications.
+Lathikaa J owns Discovery & Intelligence end to end: landing, signup/login/email confirmation and session management, protected routes, shared shell and design system, dashboard aggregation, evidence, Discovery Agent, graph, services, Policy Intelligence and findings, including corresponding UI, routes, server modules, migrations and tests. She maintains shared auth utilities and Supabase browser/server clients, and coordinates Vercel deployment and presentation.
 
-## Branches
+Thulasi Ram owns Decision & Action end to end: preferences, Decision Agent, recommendations, approval, requests, supported execution, Monitoring Agent, responses, tracking, statistics and follow-up, including corresponding UI, routes, server modules, migrations and tests. He maintains the common Groq adapter and reusable AI orchestration, administers the shared Supabase project, and is the designated operator for approved remote migrations. Start with [T1](docs/TASKS.md) without waiting for unrelated database or visual decisions.
 
-`main` is the stable release; `develop` is integration; `feature/lathikaa` and `feature/thulasi` are the proposed full-stack branches. Both feature branches should originate from the same approved foundation commit. The current `feature/frontend` branch is a legacy name to reconcile during joint review. Do not create, rename or delete branches as part of this documentation change.
+Both must review shared contracts, synthetic fixture interfaces, combined MSW state and handlers, database architecture, shared jobs and audit infrastructure, response-evidence and dashboard query interfaces, dependencies, project configuration, integration decisions, and cross-cutting documentation. See [feature ownership](docs/feature-ownership.md) and [database schema](docs/database-schema.md). Do not edit the other's feature files without coordination. Discuss cross-feature schema or API changes before implementation. The shared foundation is approved; focused interface decisions remain. Breaking contract changes need both developers' approval.
+
+## Build and constraints
+
+Thulasi's local runtime is Node 20.20.2 and npm 10.8.2; intended Vercel production runtime is Node 24.x. `npm ci`; `npm run dev:mock` for credential-free development; `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; `npm run test:contracts`, `npm run test:frontend`, and `npm run test:backend` for focused checks. `npm run test:e2e` needs an implemented journey and browser setup. See [rules](docs/RULES.md), [security](docs/security.md), and [dependency security](docs/dependency-security.md).
+
+Never expose or commit credentials or personal data, read `.env.local` for documentation, delete existing data without authorization, or copy a complete existing application. Validate input and AI output, enforce owner-scoped authorization and RLS, and require deterministic server approval and idempotency for consequential actions. Keep synthetic mocks separate from live processing.
+
+`main` is stable, `develop` is integration, and `feature/lathikaa` and `feature/thulasi` are the proposed full-stack branches. `feature/frontend` is a legacy name pending joint reconciliation. Do not create, rename, or delete branches as part of documentation work. Never force-push or rewrite shared history. Do not commit, push, merge, or apply remote migrations automatically; obtain explicit authorization for those operations. Coordinate shared files and remote migrations. See [Git workflow](docs/git-workflow.md).
