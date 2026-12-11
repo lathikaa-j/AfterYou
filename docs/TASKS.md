@@ -13,7 +13,7 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | DI-03 | Discovery Agent, service relationships and details | P0 | Lathikaa J | DI-02 | Deduplicated evidence-backed links; exact contract relationship values and uncertainty; tests | TODO |
 | DI-04 | Policy Intelligence Agent and findings | P0 | Lathikaa J | DI-03 | Safe supported retrieval, attributed claims and grounded channels; tests | TODO |
 | DI-05 | Footprint graph and dashboard aggregation | P1 | Lathikaa J | DI-03, SH-04 | Accessible graph/list and accurate owner-scoped counts | TODO |
-| T1 | Shared Groq adapter and AI infrastructure | P0 | Thulasi Ram | SH-02 | One server-only `AiProvider` implementation; model selection, structured/Zod output, malformed output, cancellation, timeouts, bounded retries, rate limits, concurrency, normalized errors, safe logs, shared quota and tests; available to Lathikaa early | TODO |
+| T1 | Shared Groq adapter and AI infrastructure | P0 | Thulasi Ram | SH-02 | Implemented locally behind unchanged `AiProvider`; strict schema/Zod validation, fast/reasoning models, safe errors, timeout/cancellation, bounded retry/429 handling, in-process concurrency and shared factory. Offline backend 28/28, contracts 4/4, typecheck, lint and build passed on 12 Dec; no live call or cross-branch integration | DONE |
 | T2 | Privacy preferences | P0 | Thulasi Ram | DI-01, DB-01 | Existing contract fields onboarded, edited, validated, persisted and fetched by authenticated owner; tests | TODO |
 | T3 | Privacy Decision Agent | P0 | Thulasi Ram | T1, T2, DI-03 | Full-stack grounded recommendations with verified references, uncertainty, consequences, alternatives, deterministic constraints and persistence; tests | TODO |
 | T4 | Human approval centre | P0 | Thulasi Ram | T3 | Explicit approval/rejection, owner/state enforcement, atomicity and duplicate prevention; material changes renew approval; tests | TODO |
@@ -30,4 +30,4 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | DP-01 | Vercel deployment, demo and submission | P0 | Lathikaa J coordinates; joint demo | IN-01, SE-01, SE-02 | Node 24.x build/smoke check and rehearsed synthetic-labelled journey | TODO |
 | ST-01 | Expanded sources, policy comparison and follow-up automation | P2 | Feature owner by slice | DP-01 | Scope and tests after MVP stability | TODO |
 
-**Immediate implementation action: T1.** It depends only on the approved foundation and can proceed while focused database, job and visual decisions continue. The synthetic MSW journey is not a production end-to-end journey.
+**T1 is complete locally and ready for review and early integration.** Focused database, job and visual decisions remain separate. The synthetic MSW journey is not a production end-to-end journey.

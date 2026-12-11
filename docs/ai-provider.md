@@ -1,9 +1,40 @@
-# AI provider
+# Shared AI provider
 
-`AiProvider.generate` accepts reasoning or fast tasks, schema, optional model, timeout, abort signal and bounded retry count. `MockAiProvider` supports tests for both full-stack feature slices. Groq key access is server-side in `src/lib/server/ai/config.ts`; missing key raises a sanitized configuration error. Thulasi Ram owns the common Groq adapter and reusable orchestration utilities; both developers review changes to the provider-independent interface.
+`src/lib/ai/provider.ts` defines the unchanged `AiProvider.generate` interface and `MockAiProvider`. Thulasi Ram maintains the Groq implementation in `src/lib/server/ai/groq/`; a Next server-only marker prevents importing the provider into a Client Component. Both feature slices use the same lazy provider factory. Production feature prompts, evidence redaction, consent, authorization, deterministic decisions and persistence remain the feature owner's responsibility. This adapter performs no external privacy action.
 
-Both developers will use the same Groq API key, so their activity shares the applicable account limits. Keep the key only in separate local `.env.local` files and deployment settings. Frontend development should stay in mock mode. The later backend adapter should bound retries, honor `Retry-After`, limit concurrent calls, use small input batches, cache suitable results, and validate every response before use. Do not send real personal information to Groq during this phase.
+## Server-side use
 
-Groq documents `openai/gpt-oss-120b` and `openai/gpt-oss-20b` as supported, each with a 131,072 token context and 65,536 maximum output tokens. The models support text input/output, JSON object and schema modes, reasoning and tool use; parallel tool use is listed as unsupported. The published free-plan table currently lists 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD for each. Account-specific limits and availability may differ; check the Groq limits page before deployment. Handle 429 and `retry-after`, bounded backoff, timeout, cancellation, malformed output and provider errors without logging secrets or private prompt data.
+```ts
+import { z } from "zod";
+import { getGroqAiProvider } from "@/lib/server/ai/groq";
+import { AiProviderError, MockAiProvider } from "@/lib/ai/provider";
 
-Sources: https://console.groq.com/docs/models ; https://console.groq.com/docs/rate-limits ; https://console.groq.com/docs/tool-use/overview ; https://console.groq.com/docs/api-reference
+const output = z.object({ finding: z.string(), uncertain: z.boolean() });
+const request = { task: "fast" as const, prompt: "Classify this synthetic example", schema: output };
+try {
+  const value = await getGroqAiProvider().generate(request);
+  // Validate evidence references and apply feature-specific rules before storing value.
+  void value;
+} catch (error) {
+  if (error instanceof AiProviderError) {
+    // Handle error.code: CONFIGURATION, TIMEOUT, CANCELLED, RATE_LIMIT,
+    // INVALID_OUTPUT or UNAVAILABLE. Do not surface raw provider details.
+  }
+}
+const offline = new MockAiProvider({ finding: "Synthetic", uncertain: true });
+await offline.generate(request);
+```
+
+Use `task: "reasoning"` for complex analysis. An optional `model` override is restricted to `openai/gpt-oss-20b` or `openai/gpt-oss-120b`. `GROQ_API_KEY` is read only in server code; `GROQ_FAST_MODEL` and `GROQ_REASONING_MODEL` select those models, defaulting to 20B and 120B respectively. The key stays in private `.env.local` or deployment settings. The SDK is configured with `maxRetries: 0`; the provider owns all retry behavior. Routine tests inject a transport or use `MockAiProvider`, with no live calls.
+
+## Behavior and limits
+
+The adapter converts compatible Zod 4 object schemas to strict Groq JSON Schema, requires all properties and closed objects, supports nested objects, arrays, enums and nullable fields, and rejects optional fields, custom refinements, unsupported JSON Schema keywords and unrepresentable shapes before sending. It always validates parsed JSON against the original Zod schema. A caller should use required nullable fields where a value may be absent. The provider does not silently downgrade to best-effort JSON or fabricate success.
+
+A fixed system message says imported evidence is untrusted; the existing interface has one `prompt` string, so feature code must clearly separate instructions from evidence, obtain consent, redact personal content and validate references. Prompt length is capped at 40,000 characters, completion tokens at 4,096, and returned content at 100,000 characters. These are implementation bounds, not provider quota guarantees.
+
+Default request timeout is 15 seconds (maximum 60 seconds), covering queueing, transport and retries. The SDK receives an abort signal, and the provider also settles the caller promptly if a transport ignores it. Default retries are two (maximum three). HTTP 429 honors SDK response-header objects or `Headers.get()`, parsing `Retry-After` seconds or HTTP date and `retry-after-ms` milliseconds within the deadline; 5xx and network failures get bounded backoff. Authentication, request validation, unsupported schema and invalid output are not retried. User cancellation and timeout map to distinct `AiProviderError` codes. Error messages are sanitized; prompts, keys and raw provider responses are not logged. Groq SDK 0.37.0 can log request options and headers when `DEBUG=true`; the provider refuses requests in that mode.
+
+One in-process semaphore limits concurrent calls to two across provider instances in a single server process. This is **not** an account-wide or distributed rate limiter across serverless instances. Both developers share Groq usage limits, so feature callers must keep batches small and avoid unnecessary calls. Model allocation (20B for simpler extraction/classification, 120B for complex reasoning) needs evaluation. No live smoke call was made for T1.
+
+References: [Groq structured outputs](https://console.groq.com/docs/structured-outputs), [Groq rate limits](https://console.groq.com/docs/rate-limits), [Zod JSON Schema](https://zod.dev/json-schema), [security](security.md), [architecture](architecture.md).
