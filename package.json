@@ -1,0 +1,55 @@
+{
+  "name": "afteryou",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0 <25"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "dev:mock": "node scripts/dev-mock.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:contracts": "vitest run tests/contracts",
+    "test:frontend": "vitest run tests/frontend",
+    "test:backend": "vitest run tests/backend",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.6.1",
+    "@supabase/supabase-js": "2.57.0",
+    "@xyflow/react": "12.9.2",
+    "cheerio": "1.1.2",
+    "groq-sdk": "0.37.0",
+    "lucide-react": "0.468.0",
+    "mailparser": "3.15.4",
+    "motion": "12.23.12",
+    "next": "15.5.29",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "recharts": "2.15.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.1.12",
+    "@types/mailparser": "3.4.6",
+    "@types/node": "20.19.10",
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.7",
+    "eslint": "9.33.0",
+    "eslint-config-next": "15.5.12",
+    "msw": "2.10.5",
+    "tailwindcss": "4.1.12",
+    "typescript": "5.9.2",
+    "vitest": "4.1.12"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
+}

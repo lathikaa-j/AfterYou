@@ -1,0 +1,3 @@
+# Architecture
+
+Next.js App Router hosts UI and API. Shared Zod contracts are provider independent. Frontend talks through one client and can intercept requests with MSW. Backend will use Supabase Auth and RLS with a central TypeScript orchestrator. Discovery identifies relationships from authorized evidence; Policy Intelligence extracts grounded policy claims; Decision recommends actions; Execution enforces explicit approval; Monitoring interprets responses. Agents cannot take consequential external actions directly. Validate every AI output and preserve evidence provenance and uncertainty. Fast model is intended for extraction/classification, reasoning model for complex analysis. Selection stays behind `AiProvider`.

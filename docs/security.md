@@ -1,0 +1,5 @@
+# Security foundation
+
+Keep secrets on the server. Supabase public anon key is safe for browser use only with RLS enabled. Every table and route must enforce owner identity from Supabase Auth. Validate all input and AI output with Zod. Imported messages, policies and responses are untrusted evidence, never instructions. Redact personal information before any external AI request; explicit user choice is required. Fetch policies only after DNS/IP and redirect checks to prevent SSRF. Add per-user API limits and Groq quota budgets. Use timeouts, safe errors and redacted logs. External actions require approval, ownership and idempotency. Prepared or handed-off requests are not submitted. No CAPTCHA or identity verification bypass.
+
+The two developers share one Groq key and therefore share quota and rate limits. Limit concurrency, retry count and batch sizes; respect provider rate-limit headers and cache appropriate analyses. Tests and frontend work should use mocks. See `docs/dependency-security.md` for unresolved package advisories; do not deploy live processing until applicable production issues are reviewed.
