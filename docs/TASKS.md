@@ -22,7 +22,7 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | T7 | Monitoring Agent and company response analysis | P0 | Thulasi Ram | T6, SH-04 | Import/preview, grounded excerpts and persisted outcome; distinguish acknowledgement, more information, partial, company-confirmed, rejection, ambiguity and follow-up using existing contract statuses; no automatic disclosure or invented completion; tests | TODO |
 | T8 | Privacy request tracker | P0 | Thulasi Ram | T5, T7 | Owner-scoped list, details, filters, actual event timeline, approvals, responses and pending actions; tests | TODO |
 | T9 | Dashboard integration support | P1 | Thulasi Ram | T3, T8, SH-04 | Recommendation/request statistics and recent events through agreed interface for Lathikaa's dashboard; no competing dashboard API or invented risk score | TODO |
-| DB-01 | Joint schema approval and owner-scoped migrations/RLS | P0 | Both; feature files by owner, Thulasi remote operator | DI-01, SH-04 | Joint schema approval complete; Lathikaa's seven-table migration drafts prepared in L2; local SQL execution, two-user isolation and remote apply pending | IN PROGRESS |
+| DB-01 | Joint schema approval and owner-scoped migrations/RLS | P0 | Both; feature files by owner, Thulasi remote operator | DI-01, SH-04 | Joint schema approval complete; Evidence/services, policy and preferences reported applied; two-user RLS reported by Thulasi. Fingerprint and later migrations remain unapplied or unverified here | IN PROGRESS |
 | DB-02 | Shared job and audit implementation | P0 | Joint | SH-04, DB-01 | Owner-scoped jobs and polling implemented locally. [Migration and transaction handoff](agent-jobs.md) pending joint review, database and downstream verification. Audit work remains pending. | IN PROGRESS |
 | IN-01 | Integrate one MVP journey | P0 | Joint | DI-04, T8, DB-02 | Evidence → recommendation → approved prepared request → response tracking, visibly synthetic where simulated; no hardcoded success | TODO |
 | SE-01 | Security, AI evaluation and cross-user tests | P0 | Joint; Thulasi leads AI evaluation | IN-01 | Validation, prompt injection/SSRF, approval/idempotency, two-user RLS and failure tests | TODO |
@@ -30,4 +30,8 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | DP-01 | Vercel deployment, demo and submission | P0 | Lathikaa J coordinates; joint demo | IN-01, SE-01, SE-02 | Node 24.x build/smoke check and rehearsed synthetic-labelled journey | TODO |
 | ST-01 | Expanded sources, policy comparison and follow-up automation | P2 | Feature owner by slice | DP-01 | Scope and tests after MVP stability | TODO |
 
-**T1 is complete locally and ready for review and early integration.** Focused database, job and visual decisions remain separate. The synthetic MSW journey is not a production end-to-end journey.
+**T1 is complete locally; production Groq and shared jobs are integrated in this branch.** The synthetic MSW journey is not a production end-to-end journey.
+
+L4-A (12 December): fingerprint migration renamed to `20261212120300`. Thulasi reports the first three migrations applied and two-user RLS tested. L3/L4 atomic integration and joint migration decisions remain pending. Keep DI-02, DI-03 and DB-01 open.
+
+L4-A.1 (12 December): fingerprint correction prepared for joint review; database trigger, existing-row backfill, duplicate abort and preflight are implemented in unapplied SQL. Isolated PostgreSQL and hosted preflight remain pending; do not mark DB-01 complete.
