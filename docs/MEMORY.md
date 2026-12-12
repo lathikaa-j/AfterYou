@@ -1,5 +1,9 @@
 # Development handoff
 
+## T3 Decision Agent checkpoint
+
+The local T3 slice adds evidence-grounded recommendation drafts, a consent-aware server adapter, an owner-scoped read API and a synthetic review UI. Production generation returns 503 before AI or writes. The provisional `20261212120500` migration has select-only RLS and same-owner service, citation and job relationships. Live writes, a shared recommendation completion transaction and two-user verification remain pending. See the [T3 handoff](decision-agent.md).
+
 ## Shared agent jobs checkpoint
 
 The combined checkout now has an owner-scoped job repository and authenticated polling route using the unchanged `Job` contract. The additive jobs migration is a draft. `20261212120400` is provisional, leaving `20261212120300` available for Lathikaa to resolve the fingerprint version collision with deployed preferences. The final review replaced transport of a reusable writer key with an expiring owner-and-operation-bound signature and added retry-safe creation with a stable job ID. Typecheck, lint, 118 offline tests and nine isolated SQL scenarios passed. Confirm extension placement, key provisioning and both atomic transaction interfaces at joint review. Hosted Supabase verification, downstream production integration, independent-connection concurrency and worker recovery are pending. See the [shared jobs handoff](agent-jobs.md).

@@ -29,6 +29,10 @@ Status key: **VERIFIED** means inspected in this repository; **IMPLEMENTED** mea
 
 `GET /api/jobs/:id` reads an owned persisted job with the shared Supabase session. The server-only lifecycle repository and draft migration are implemented locally. L3 import and L4 Discovery still need jointly reviewed atomic writers and live verification. See [shared agent jobs](agent-jobs.md).
 
+## Privacy Decision Agent (T3)
+
+The local Decision Agent produces evidence-backed drafts through a deterministic path or an explicit-consent provider path. The authenticated recommendations page and owner-scoped read API use the existing contracts. Production generation is unavailable pending atomic recommendation writes and shared job completion. See the [T3 handoff](decision-agent.md).
+
 ## Approved five-component workflow (production implementation PLANNED)
 
 1. **Discovery Agent — Lathikaa:** analyze authorized evidence, deduplicate service relationships, classify evidence and retain uncertainty in structured results.
