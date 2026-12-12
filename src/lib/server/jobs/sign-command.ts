@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 
-export function signJobCommand(scope: "afteryou.agent_jobs.v1" | "afteryou.recommendation_jobs.v1", owner: string, command: object) {
+export function signJobCommand(scope: "afteryou.agent_jobs.v1" | "afteryou.recommendation_jobs.v1" | "afteryou.evidence_import.v1", owner: string, command: object) {
   const key = process.env.AFTERYOU_JOB_WRITER_KEY;
   if (!key || !/^[a-f0-9]{64}$/.test(key)) return null;
   const payload = JSON.stringify({ ...command, scope, owner, expires: Math.floor(Date.now() / 1000) + 30 });

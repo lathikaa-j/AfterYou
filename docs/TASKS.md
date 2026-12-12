@@ -35,3 +35,5 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 L4-A (12 December): fingerprint migration renamed to `20261212120300`. Thulasi reports the first three migrations applied and two-user RLS tested. L3/L4 atomic integration and joint migration decisions remain pending. Keep DI-02, DI-03 and DB-01 open.
 
 L4-A.1 (12 December): fingerprint correction prepared for joint review; database trigger, existing-row backfill, duplicate abort and preflight are implemented in unapplied SQL. Isolated PostgreSQL and hosted preflight remain pending; do not mark DB-01 complete.
+
+L4-C (12 December): atomic production import code and unversioned SQL draft prepared. `20261212120700` is not approved; the route remains safely unavailable. Fingerprint/jobs/atomic import migration application, writer setup and hosted isolation/transaction checks are pending. DI-02 stays BLOCKED. See [evidence import](evidence-import.md).

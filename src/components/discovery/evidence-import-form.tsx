@@ -45,7 +45,13 @@ export function EvidenceImportForm() {
     try {
       const data = await contractRequest("import", { body: preview });
       if (isMockApiEnabled()) sessionStorage.setItem("afteryou-demo-evidence-ids", JSON.stringify(data.evidence.map(item => item.id)));
-      setResult(`${data.evidence.length} evidence item(s) accepted. Discovery job: ${data.job.status}.`);
+      let job = data.job;
+      for (let attempt = 0; attempt < 8 && job.status !== "SUCCEEDED" && job.status !== "FAILED"; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        job = await contractRequest("job", { path: `/api/jobs/${job.id}` });
+      }
+      if (job.status !== "SUCCEEDED") throw new Error("Import is not complete");
+      setResult(`${data.evidence.length} evidence item(s) saved or reused. Matching evidence from an earlier import may be included.`);
       setPreview(null);
     } catch { setMessage("Import was not completed. Your preview remains available; retry after the service is ready."); }
     finally { setBusy(false); }
