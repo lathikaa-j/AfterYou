@@ -1,5 +1,27 @@
 # Development handoff
 
+## T2 preferences checkpoint
+
+On `feature/thulasi` after T1 (`251fbbf`), the local T2 work adds `/preferences` and its contract client, plus an owner-scoped domain service with injected identity and storage. To exercise the demo, run `npm run dev:mock`, open `/mock-smoke` for synthetic sign-in, then visit `/preferences`. Saving sends only changed values. Confirmed settings survive reload in the same mock browser session.
+
+Offline checks covered defaults, owner and patch validation, service selection, pagination, malformed responses, and existing MSW GET/PATCH compatibility. The focused suite passed 18 tests; backend, frontend and contract suites passed 28, 5 and 4 respectively using the Vitest threads pool. Typecheck, lint and production build passed. A Chrome smoke run at a mobile viewport covered signed-out guidance, keyboard editing, a failed save and retry, and confirmed persistence on reload.
+
+On top of `a55fde0`, T2 adds a verified-user guard for `/preferences`, authenticated preferences GET/PATCH with one write RPC, and a paginated services adapter over Lathikaa's owner-scoped helper. Production 401s use the sign-in path in the preferences UI.
+
+Combined checkout verification: typecheck, lint, production build and Git whitespace checks passed. The full offline suite passed 83 tests across 16 files after rerunning with approved execution outside the sandbox, which blocked Vitest worker startup with `spawn EPERM`.
+
+After the production T2 changes, typecheck, lint, build and Git whitespace checks passed. The production build lists `/preferences`, `/api/preferences` and `/api/services` as dynamic. The offline suite uses mocked Supabase responses.
+
+T2 security review aligned direct RPC UUID validation with the shared contract and added mixed-case deduplication and empty-selection coverage. The full offline suite passed 106 tests across 17 files.
+
+The [T2 migration preflight](t2-migration-preflight.md) preserves the static review, read-only inventory queries and original test plan.
+
+T2 met its MVP acceptance. The operator confirmed all three production migrations were applied and recorded, all nine application tables had RLS enabled, and the preferences RPC privileges matched the approved design. Authenticated preferences saving, reloading and resetting passed. The local publishable-client harness recorded two verified ordinary sessions passing direct SELECT isolation on `user_preferences`, `protected_services` and `services`, cross-user write and reference rejection, RPC identity-field rejection, duplicate and empty selections, concurrent PATCH of different fields, and restoration of original editable values. Anonymous SELECT on all three tables and invocation of both preferences RPCs returned PostgreSQL `42501`.
+
+Post-write fault injection was skipped. The ordinary authenticated DELETE was denied, so synthetic service fixtures remain for authorized cleanup. Database-layer pagination remains incomplete because the shared service and evidence queries are subject to the PostgREST row cap. See the [T2 verification results](preferences-integration.md).
+
+## Foundation and T1 history
+
 Pre-synchronization checkpoint: 12 December 2026, re-fetched and inspected `f1837ab` on local `feature/thulasi`. At that checkpoint, `origin/main` was `a1c14bf` (one documentation-only commit behind); `origin/develop`, `origin/feature/lathikaa`, `origin/feature/thulasi` and still-existing legacy `origin/feature/frontend` were `f1837ab`. No feature implementation commits appeared in the fetched refs. The shared foundation and full-stack ownership revision are team-approved; do not use older frontend/backend assignments. See [feature ownership](feature-ownership.md).
 
 Phase: implementation of owner-specific slices after approved foundation. AfterYou (formerly ConsentTrace) is the Rack It Up 2026 project of Lathikaa J and Thulasi Ram, running 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. Repo-verified foundation includes Next.js placeholder and mock smoke pages, Zod/TypeScript route registry, synthetic fixtures, stateful MSW, `contractRequest`, `AiProvider`/`MockAiProvider`, and environment validators. MSW simulates an HTTP journey with approval, idempotency and response transitions. There are no production API routes, feature pages, database migrations/RLS or live Groq adapter. Architecture: [architecture](architecture.md), [database proposal](database-schema.md).

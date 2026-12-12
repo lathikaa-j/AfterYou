@@ -19,6 +19,12 @@ Status key: **VERIFIED** means inspected in this repository; **IMPLEMENTED** mea
 
 `src/lib/server/supabase/config.ts` validates environment configuration on demand. A shared Supabase Free project in Sydney (`ap-southeast-2`) is **team-reported configured**, including email authentication, signup and required email confirmation; Lathikaa's project access and local environment setup are also team-reported. This does not establish production Auth flows, PostgreSQL tables, migrations or RLS: those are **PLANNED**. The existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` name holds the publishable key; do not rename it or expose privileged credentials. Lathikaa owns browser/server clients and Auth utilities. Thulasi administers the project and alone applies approved remote migrations. Separate authenticated application test users are required for two-user isolation verification; dashboard access is not an application session. [Database schema](database-schema.md) is a proposed design, not a deployed schema. Shared job infrastructure and production workers are **PLANNED**; MSW's queued/running/succeeded poll behavior is **MOCK ONLY**. Response-evidence writing, audit event format/implementation owner, shared job interface and dashboard query interface are **TBD** through focused joint coordination.
 
+## Privacy preferences (T2)
+
+`/preferences` uses the existing preferences GET/PATCH and paginated services contracts through `contractRequest`. The page sends changed fields only and treats the validated PATCH response as the saved state. The existing synthetic session and MSW worker support the demo. The App Router route group adds no shell or authentication layout.
+
+`/preferences` verifies production callers in the page because the middleware matcher covers `/app/:path*`. Production preferences GET/PATCH use the shared [authentication helpers](authentication.md), the session-aware Supabase client and the existing owner-scoped validation service. The services GET adapter pages the shared owner-scoped listing in memory. The deployed T2 migration defines select-only RLS access and a restricted atomic write RPC. Authenticated persistence and direct two-user RLS passed for the MVP. See [T2 integration and verification](preferences-integration.md) for the observed results and remaining limits.
+
 ## Approved five-component workflow (production implementation PLANNED)
 
 1. **Discovery Agent — Lathikaa:** analyze authorized evidence, deduplicate service relationships, classify evidence and retain uncertainty in structured results.
