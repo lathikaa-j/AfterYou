@@ -25,6 +25,10 @@ Status key: **VERIFIED** means inspected in this repository; **IMPLEMENTED** mea
 
 `/preferences` verifies production callers in the page because the middleware matcher covers `/app/:path*`. Production preferences GET/PATCH use the shared [authentication helpers](authentication.md), the session-aware Supabase client and the existing owner-scoped validation service. The services GET adapter pages the shared owner-scoped listing in memory. The deployed T2 migration defines select-only RLS access and a restricted atomic write RPC. Authenticated persistence and direct two-user RLS passed for the MVP. See [T2 integration and verification](preferences-integration.md) for the observed results and remaining limits.
 
+## Shared agent jobs
+
+`GET /api/jobs/:id` reads an owned persisted job with the shared Supabase session. The server-only lifecycle repository and draft migration are implemented locally. L3 import and L4 Discovery still need jointly reviewed atomic writers and live verification. See [shared agent jobs](agent-jobs.md).
+
 ## Approved five-component workflow (production implementation PLANNED)
 
 1. **Discovery Agent — Lathikaa:** analyze authorized evidence, deduplicate service relationships, classify evidence and retain uncertainty in structured results.

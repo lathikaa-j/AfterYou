@@ -1,5 +1,9 @@
 # Development handoff
 
+## Shared agent jobs checkpoint
+
+The combined checkout now has an owner-scoped job repository and authenticated polling route using the unchanged `Job` contract. The additive jobs migration is a draft. `20261212120400` is provisional, leaving `20261212120300` available for Lathikaa to resolve the fingerprint version collision with deployed preferences. The final review replaced transport of a reusable writer key with an expiring owner-and-operation-bound signature and added retry-safe creation with a stable job ID. Typecheck, lint, 118 offline tests and nine isolated SQL scenarios passed. Confirm extension placement, key provisioning and both atomic transaction interfaces at joint review. Hosted Supabase verification, downstream production integration, independent-connection concurrency and worker recovery are pending. See the [shared jobs handoff](agent-jobs.md).
+
 ## T2 preferences checkpoint
 
 On `feature/thulasi` after T1 (`251fbbf`), the local T2 work adds `/preferences` and its contract client, plus an owner-scoped domain service with injected identity and storage. To exercise the demo, run `npm run dev:mock`, open `/mock-smoke` for synthetic sign-in, then visit `/preferences`. Saving sends only changed values. Confirmed settings survive reload in the same mock browser session.
