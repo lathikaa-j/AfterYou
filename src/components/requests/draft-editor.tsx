@@ -1,0 +1,167 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { DRAFT_BODY_MAX, DRAFT_SUBJECT_MAX, DraftContent, type RequestDraft } from "@/lib/requests/draft-contract";
+import { draftActionLabels, prepareRequestDraft } from "@/lib/requests/draft-template";
+import { DraftRequestError, fetchRequestDraft } from "./draft-api";
+
+const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
+const field = "w-full rounded-md border border-slate-500 p-2 focus-visible:outline-2 focus-visible:outline-offset-2";
+
+function getText({ approval, draft }: RequestDraft): DraftContent {
+  return draft ? { subject: draft.subject, body: draft.body } : prepareRequestDraft(approval.action);
+}
+
+function Editor({ initial, canSave }: { initial: RequestDraft; canSave: boolean }) {
+  const [saved, setSaved] = useState(initial);
+  const [text, setText] = useState(() => getText(initial));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [latest, setLatest] = useState<RequestDraft>();
+  const working = useRef(false);
+  const { approval } = saved;
+  const valid = DraftContent.safeParse(text).success;
+
+  function edit(field: keyof DraftContent, value: string) {
+    setText(current => ({ ...current, [field]: value }));
+    setNote("");
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSave || !valid || conflict || working.current) return;
+    working.current = true;
+    setBusy(true);
+    setNote("");
+    setError("");
+    try {
+      const result = await fetchRequestDraft(approval.requestId, { ...text, expectedVersion: saved.draft?.version ?? 0 });
+      setSaved(result);
+      setNote("Draft saved.");
+    } catch (failure) {
+      if (failure instanceof DraftRequestError && failure.status === 409) {
+        setConflict(true);
+        setError("Another session saved a newer draft. Your edits are still here.");
+      } else {
+        setError("The save could not be confirmed. Your edits are still here. Retry to check the save.");
+      }
+    } finally {
+      setBusy(false);
+      working.current = false;
+    }
+  }
+
+  async function reviewLatest() {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    try {
+      setLatest(await fetchRequestDraft(approval.requestId));
+      setError("");
+    } catch {
+      setError("The saved version could not be loaded. Your edits are still here.");
+    } finally {
+      setBusy(false);
+      working.current = false;
+    }
+  }
+
+  function resolveConflict(useLatest: boolean) {
+    if (!latest) return;
+    if (useLatest) setText(getText(latest));
+    setSaved(latest);
+    setLatest(undefined);
+    setConflict(false);
+    setError("");
+    setNote(useLatest ? "Loaded the saved draft." : "Your edits are ready to review and save against the newer version.");
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`Subject: ${text.subject}\n\n${text.body}`);
+      setNote("Draft copied.");
+    } catch {
+      setNote("Clipboard access is unavailable. Select and copy the subject and body manually.");
+    }
+  }
+
+  return <>
+    <section className="space-y-2 rounded-lg border border-slate-300 p-4" aria-labelledby="approval-context">
+      <h2 className="text-xl font-semibold" id="approval-context">{approval.serviceName}</h2>
+      <p className="font-medium">{draftActionLabels[approval.action]}</p>
+      <p className="break-words">{approval.rationale}</p>
+      <p className="text-sm text-slate-700">Current account status and company data retention are unverified.</p>
+      {approval.evidenceIds.length ? <details className="text-sm">
+        <summary className="cursor-pointer font-medium">Approved evidence references ({approval.evidenceIds.length})</summary>
+        <ul className="mt-2 list-disc pl-5">{approval.evidenceIds.map(id => <li key={id} className="break-all font-mono">{id}</li>)}</ul>
+      </details> : <p className="text-sm text-slate-700">No evidence references were included in the approval.</p>}
+    </section>
+    <form onSubmit={save} className="space-y-3" aria-label="Request draft">
+      <h2 className="text-xl font-semibold">Draft text</h2>
+      <p className="text-sm text-slate-700">Keep the wording within the approved action. Review any destination yourself before sharing.</p>
+      {!canSave && <p className="text-sm">Saving is unavailable. You can edit and copy the draft on this page.</p>}
+      <label className="block space-y-1">
+        <span className="font-medium">Subject</span>
+        <input className={field} value={text.subject} maxLength={DRAFT_SUBJECT_MAX} disabled={busy}
+          onChange={event => edit("subject", event.target.value)} required />
+      </label>
+      <label className="block space-y-1">
+        <span className="font-medium">Body</span>
+        <textarea className={field} rows={10} value={text.body} maxLength={DRAFT_BODY_MAX} disabled={busy}
+          onChange={event => edit("body", event.target.value)} required />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        {canSave && <button className={button} disabled={busy || conflict || !valid}>{busy ? "Please wait" : "Save draft"}</button>}
+        <button type="button" className={button} onClick={copy} disabled={!valid}>Copy draft</button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {note && <p role="status">{note}</p>}
+    </form>
+    {conflict && <section className="space-y-2 rounded-lg border border-slate-300 p-4" aria-label="Conflicting draft">
+      {latest ? <>
+        <h2 className="text-lg font-semibold">Newer saved draft</h2>
+        <p className="break-words font-medium">{getText(latest).subject}</p>
+        <p className="whitespace-pre-wrap break-words">{getText(latest).body}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={button} onClick={() => resolveConflict(true)}>Use saved draft</button>
+          <button type="button" className={button} onClick={() => resolveConflict(false)}>Keep my edits</button>
+        </div>
+      </> : <button type="button" className={button} onClick={reviewLatest} disabled={busy}>Review saved version</button>}
+    </section>}
+  </>;
+}
+
+export function RequestDraftEditor({ requestId, canSave, simulated }: {
+  requestId: string; canSave: boolean; simulated: boolean;
+}) {
+  const [result, setResult] = useState<RequestDraft>();
+  const [error, setError] = useState<number>();
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchRequestDraft(requestId, undefined, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setResult(data); })
+      .catch(failure => {
+        if (!controller.signal.aborted) setError(failure instanceof DraftRequestError ? failure.status : 503);
+      });
+    return () => controller.abort();
+  }, [requestId, revision]);
+
+  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-slate-900 sm:px-8">
+    <Link href="/recommendations" className="text-sm underline">Back to recommendations</Link>
+    <header className="space-y-2">
+      {simulated && <p className="text-sm font-medium">Synthetic demo</p>}
+      <h1 className="text-3xl font-semibold">Privacy request draft</h1>
+      {result && <p className="text-sm font-semibold">PREPARED / NOT SENT</p>}
+    </header>
+    {result ? <Editor initial={result} canSave={canSave} /> : error ? <div className="space-y-2">
+      <p role="alert">{error === 404 ? "No approved prepared request was found."
+        : error === 401 ? "Sign in to review this draft." : "The draft could not be loaded."}</p>
+      {error !== 404 && <button type="button" className={button} onClick={() => { setError(undefined); setRevision(value => value + 1); }}>Retry</button>}
+    </div> : <p role="status">Loading draft…</p>}
+  </main>;
+}

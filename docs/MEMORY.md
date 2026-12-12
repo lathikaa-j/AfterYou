@@ -1,5 +1,9 @@
 # Development handoff
 
+## T5 Privacy Request Preparation
+
+Synthetic approvals now link to a reviewable prepared request with an editable, deterministic draft. Proposed migration `20261212121100` stores versioned text separately from the approved snapshot. The proposed draft API leaves the frozen request contract intact. Hosted writes and production verification are pending. See [T5 handoff](request-drafts.md).
+
 ## T4 Human Approval Centre
 
 The Recommendations page now supports explicit, confirmed synthetic decisions. Owner-scoped production routes default to 503. Draft migration `20261212121000` atomically records a decision and, on approval, creates one prepared request row with an immutable snapshot of the approved material. The mock flow and frozen contracts are unchanged. Hosted verification is pending. See [T4 handoff](human-approval.md).

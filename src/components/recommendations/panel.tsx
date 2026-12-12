@@ -95,10 +95,13 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
         </div>
       )}
       {item.status !== "PROPOSED" && (
-        <p role="status" className="break-words text-sm">
-          {item.status === "REJECTED" ? "Rejected. No request created."
-            : requestId ? `Approved. Prepared request reference: ${requestId}.` : "Approval recorded."}
-        </p>
+        <div className="space-y-1 text-sm">
+          <p role="status" className="break-words">
+            {item.status === "REJECTED" ? "Rejected. No request created."
+              : requestId ? `Approved. Prepared request reference: ${requestId}.` : "Approval recorded."}
+          </p>
+          {requestId && <Link className="underline" href={`/requests/${requestId}`}>Review prepared request</Link>}
+        </div>
       )}
     </article>
   );

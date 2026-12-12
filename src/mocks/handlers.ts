@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay } from "msw";
 import { mockState, MockApiError, type MockState } from "./state";
 import { DecisionInput } from "@/lib/contracts";
+import { readMockRequestDraft, saveMockRequestDraft } from "./request-drafts";
 
 const ok = (data: unknown, status = 200) => HttpResponse.json({ data, error: null, meta: { requestId: crypto.randomUUID(), simulated: true } }, { status });
 const fail = (code: string, status: number) => HttpResponse.json({ data: null, error: { code, message: code, ...(status === 429 ? { retryAfterSeconds: 2 } : {}) }, meta: { requestId: crypto.randomUUID(), simulated: true } }, { status, headers: status === 429 ? { "Retry-After": "2" } : {} });
@@ -25,6 +26,8 @@ export function createHandlers(state: MockState = mockState) { return [
   http.post("*/api/recommendations/:id/approve", ({ params, request }) => handle(async () => { const input = DecisionInput.safeParse(await body(request)); if (!input.success) throw new MockApiError("VALIDATION", 400); return state.decide(String(params.id), "APPROVED"); })()),
   http.post("*/api/recommendations/:id/reject", ({ params, request }) => handle(async () => { const input = DecisionInput.safeParse(await body(request)); if (!input.success) throw new MockApiError("VALIDATION", 400); return state.decide(String(params.id), "REJECTED"); })()),
   http.get("*/api/requests", ({ request }) => handle(() => { state.requireAuth(); return list(state.scenario === "empty" ? [] : state.requests, request); })()),
+  http.get("*/api/requests/:id/draft", ({ params }) => handle(() => readMockRequestDraft(state, String(params.id).toLowerCase()))()),
+  http.patch("*/api/requests/:id/draft", ({ params, request }) => handle(async () => saveMockRequestDraft(state, String(params.id).toLowerCase(), await body(request)))()),
   http.get("*/api/requests/:id", ({ params }) => handle(() => { state.requireAuth(); const item = state.requests.find(x => x.id === params.id); if (!item) throw new MockApiError("NOT_FOUND", 404); return item; })()),
   http.post("*/api/requests/:id/execute", ({ params, request }) => handle(async () => state.execute(String(params.id), await body(request)))()),
   http.post("*/api/requests/:id/responses", ({ params, request }) => handle(async () => state.analyseResponse(String(params.id), await body(request)), 202)()),

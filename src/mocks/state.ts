@@ -1,6 +1,7 @@
 import { syntheticServices, syntheticRecommendations } from "../../fixtures/synthetic";
 import { DiscoveryInput, ExecuteInput, GenerateInput, ImportInput, MockScenarioInput, PolicyInput, PreferencesPatch, ResponseInput } from "@/lib/contracts";
 import type { Evidence as EvidenceItem, Finding as FindingItem, Job, PolicyAnalysis as PolicyItem, Preferences as PreferencesItem, PrivacyRequest, Recommendation, ResponseAnalysis as ResponseItem, Service, Session as SessionItem } from "@/lib/contracts";
+import { DraftApproval, type SavedRequestDraft } from "@/lib/requests/draft-contract";
 const USER = "00000000-0000-4000-8000-000000000001";
 const now = () => new Date().toISOString();
 export class MockApiError extends Error {
@@ -14,6 +15,8 @@ export class MockState {
   policies: PolicyItem[] = [];
   recommendations: Recommendation[] = structuredClone(syntheticRecommendations);
   requests: PrivacyRequest[] = [];
+  requestApprovals: Partial<Record<string, DraftApproval>> = {};
+  requestDrafts: Partial<Record<string, SavedRequestDraft>> = {};
   jobs: Job[] = [];
   preferences: PreferencesItem = { userId: USER, allowExternalAi: false, redactBeforeAi: true, notifyOnResponse: true, protectedServiceIds: [], updatedAt: now() };
   scenario: "normal" | "empty" | "rate-limit" | "ai-failure" | "job-failure" = "normal";
@@ -73,7 +76,13 @@ export class MockState {
     if (decision === "APPROVED" && rec.action === "NONE") throw new MockApiError("CONFLICT", 409);
     rec.status = decision; rec.decidedAt = now(); if (decision === "REJECTED") return { recommendation: rec, requestId: null };
     const request: PrivacyRequest = { id: crypto.randomUUID(), recommendationId: id, serviceId: rec.serviceId, action: rec.action, status: "PREPARED", preparedAt: rec.decidedAt, submittedAt: null, confirmedAt: null, timeline: [{ id: crypto.randomUUID(), at: rec.decidedAt, status: "PREPARED", detail: "Synthetic request prepared after approval", simulated: true }], idempotencyKey: null };
-    this.requests.push(request); return { recommendation: rec, requestId: request.id };
+    this.requests.push(request);
+    const approval = DraftApproval.safeParse({
+      requestId: request.id, serviceId: request.serviceId, serviceName: this.services.find(service => service.id === request.serviceId)?.name ?? "Synthetic service",
+      action: request.action, rationale: rec.rationale, evidenceIds: rec.evidenceIds, preparedAt: request.preparedAt, status: "PREPARED",
+    });
+    if (approval.success) this.requestApprovals[request.id] = approval.data;
+    return { recommendation: rec, requestId: request.id };
   }
   execute(id: string, input: unknown) {
     this.requireAuth(); const parsed = ExecuteInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400);
