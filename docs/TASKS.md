@@ -31,3 +31,7 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | ST-01 | Expanded sources, policy comparison and follow-up automation | P2 | Feature owner by slice | DP-01 | Scope and tests after MVP stability | TODO |
 
 **Immediate implementation action: T1.** It depends only on the approved foundation and can proceed while focused database, job and visual decisions continue. The synthetic MSW journey is not a production end-to-end journey.
+
+L4-A (12 December): fingerprint migration renamed to `20261212120300`; static security review blocked approval because null or arbitrary caller fingerprints bypass uniqueness and existing rows are unprotected. Thulasi reports the first three migrations applied and RLS tested. Shared jobs/Groq are available on his remote branch; L3/L4 atomic integration and joint migration decisions remain pending. Keep DI-02, DI-03 and DB-01 open.
+
+L4-A.1 (12 December): fingerprint correction prepared for joint review; database trigger, existing-row backfill, duplicate abort and preflight are implemented in unapplied SQL. Isolated PostgreSQL and hosted preflight remain pending; do not mark DB-01 complete.
