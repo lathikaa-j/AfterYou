@@ -1,5 +1,9 @@
 # Development handoff
 
+## T6 Manual Privacy Request Handoff
+
+The prepared request editor now offers manual copying and explicit review of a saved draft before recording handoff preparation. The frozen execution route supports `USER_HANDOFF` and reports the request as prepared and unsent. Draft migration `20261212121200` adds version-bound owner receipts. Hosted authorization and persistence are pending. See [T6 handoff](request-handoff.md).
+
 ## T5 Privacy Request Preparation
 
 Synthetic approvals now link to a reviewable prepared request with an editable, deterministic draft. Proposed migration `20261212121100` stores versioned text separately from the approved snapshot. The proposed draft API leaves the frozen request contract intact. Hosted writes and production verification are pending. See [T5 handoff](request-drafts.md).

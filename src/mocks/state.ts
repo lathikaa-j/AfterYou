@@ -1,11 +1,11 @@
 import { syntheticServices, syntheticRecommendations } from "../../fixtures/synthetic";
-import { DiscoveryInput, ExecuteInput, GenerateInput, ImportInput, MockScenarioInput, PolicyInput, PreferencesPatch, ResponseInput } from "@/lib/contracts";
+import { DiscoveryInput, GenerateInput, ImportInput, MockScenarioInput, PolicyInput, PreferencesPatch, ResponseInput } from "@/lib/contracts";
 import type { Evidence as EvidenceItem, Finding as FindingItem, Job, PolicyAnalysis as PolicyItem, Preferences as PreferencesItem, PrivacyRequest, Recommendation, ResponseAnalysis as ResponseItem, Service, Session as SessionItem } from "@/lib/contracts";
 import { DraftApproval, type SavedRequestDraft } from "@/lib/requests/draft-contract";
 const USER = "00000000-0000-4000-8000-000000000001";
 const now = () => new Date().toISOString();
 export class MockApiError extends Error {
-  constructor(public code: "UNAUTHORISED" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "AI_UNAVAILABLE", public status: number) { super(code); }
+  constructor(public code: "UNAUTHORISED" | "FORBIDDEN" | "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "AI_UNAVAILABLE", public status: number) { super(code); }
 }
 export class MockState {
   session: SessionItem | null = null;
@@ -17,6 +17,7 @@ export class MockState {
   requests: PrivacyRequest[] = [];
   requestApprovals: Partial<Record<string, DraftApproval>> = {};
   requestDrafts: Partial<Record<string, SavedRequestDraft>> = {};
+  requestHandoffs: Partial<Record<string, { version: number; key: string }[]>> = {};
   jobs: Job[] = [];
   preferences: PreferencesItem = { userId: USER, allowExternalAi: false, redactBeforeAi: true, notifyOnResponse: true, protectedServiceIds: [], updatedAt: now() };
   scenario: "normal" | "empty" | "rate-limit" | "ai-failure" | "job-failure" = "normal";
@@ -83,17 +84,6 @@ export class MockState {
     });
     if (approval.success) this.requestApprovals[request.id] = approval.data;
     return { recommendation: rec, requestId: request.id };
-  }
-  execute(id: string, input: unknown) {
-    this.requireAuth(); const parsed = ExecuteInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400);
-    const request = this.requests.find(r => r.id === id); if (!request) throw new MockApiError("NOT_FOUND", 404);
-    if (this.recommendations.find(r => r.id === request.recommendationId)?.status !== "APPROVED") throw new MockApiError("CONFLICT", 409);
-    if (request.idempotencyKey === parsed.data.idempotencyKey) return request;
-    if (request.idempotencyKey || request.status !== "PREPARED") throw new MockApiError("CONFLICT", 409);
-    request.idempotencyKey = parsed.data.idempotencyKey;
-    if (parsed.data.channel === "SUPPORTED_EXTERNAL") { request.status = "SUBMITTED"; request.submittedAt = now(); request.timeline.push({ id: crypto.randomUUID(), at: request.submittedAt, status: "SUBMITTED", detail: "Simulated external submission only", simulated: true }); }
-    else request.timeline.push({ id: crypto.randomUUID(), at: now(), status: "PREPARED", detail: "User handoff only; not submitted", simulated: true });
-    return request;
   }
   analyseResponse(id: string, input: unknown) {
     this.requireAuth(); this.guardAi(); const parsed = ResponseInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400);

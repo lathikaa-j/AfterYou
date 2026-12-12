@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DRAFT_BODY_MAX, DRAFT_SUBJECT_MAX, DraftContent, type RequestDraft } from "@/lib/requests/draft-contract";
 import { draftActionLabels, prepareRequestDraft } from "@/lib/requests/draft-template";
 import { DraftRequestError, fetchRequestDraft } from "./draft-api";
+import { RequestHandoff } from "./handoff";
 
 const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
 const field = "w-full rounded-md border border-slate-500 p-2 focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -13,7 +14,9 @@ function getText({ approval, draft }: RequestDraft): DraftContent {
   return draft ? { subject: draft.subject, body: draft.body } : prepareRequestDraft(approval.action);
 }
 
-function Editor({ initial, canSave }: { initial: RequestDraft; canSave: boolean }) {
+function Editor({ initial, canSave, canHandoff, simulated }: {
+  initial: RequestDraft; canSave: boolean; canHandoff: boolean; simulated: boolean;
+}) {
   const [saved, setSaved] = useState(initial);
   const [text, setText] = useState(() => getText(initial));
   const [busy, setBusy] = useState(false);
@@ -24,6 +27,8 @@ function Editor({ initial, canSave }: { initial: RequestDraft; canSave: boolean 
   const working = useRef(false);
   const { approval } = saved;
   const valid = DraftContent.safeParse(text).success;
+  const baseline = getText(saved);
+  const dirty = text.subject !== baseline.subject || text.body !== baseline.body;
 
   function edit(field: keyof DraftContent, value: string) {
     setText(current => ({ ...current, [field]: value }));
@@ -79,15 +84,6 @@ function Editor({ initial, canSave }: { initial: RequestDraft; canSave: boolean 
     setNote(useLatest ? "Loaded the saved draft." : "Your edits are ready to review and save against the newer version.");
   }
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(`Subject: ${text.subject}\n\n${text.body}`);
-      setNote("Draft copied.");
-    } catch {
-      setNote("Clipboard access is unavailable. Select and copy the subject and body manually.");
-    }
-  }
-
   return <>
     <section className="space-y-2 rounded-lg border border-slate-300 p-4" aria-labelledby="approval-context">
       <h2 className="text-xl font-semibold" id="approval-context">{approval.serviceName}</h2>
@@ -115,11 +111,13 @@ function Editor({ initial, canSave }: { initial: RequestDraft; canSave: boolean 
       </label>
       <div className="flex flex-wrap gap-2">
         {canSave && <button className={button} disabled={busy || conflict || !valid}>{busy ? "Please wait" : "Save draft"}</button>}
-        <button type="button" className={button} onClick={copy} disabled={!valid}>Copy draft</button>
       </div>
       {error && <p role="alert">{error}</p>}
       {note && <p role="status">{note}</p>}
     </form>
+    <RequestHandoff key={dirty || conflict ? "unreviewed" : saved.draft?.version ?? 0}
+      approval={approval} draft={saved.draft} text={text} dirty={dirty} valid={valid}
+      blocked={busy || conflict} enabled={canHandoff} simulated={simulated} />
     {conflict && <section className="space-y-2 rounded-lg border border-slate-300 p-4" aria-label="Conflicting draft">
       {latest ? <>
         <h2 className="text-lg font-semibold">Newer saved draft</h2>
@@ -134,8 +132,8 @@ function Editor({ initial, canSave }: { initial: RequestDraft; canSave: boolean 
   </>;
 }
 
-export function RequestDraftEditor({ requestId, canSave, simulated }: {
-  requestId: string; canSave: boolean; simulated: boolean;
+export function RequestDraftEditor({ requestId, canSave, canHandoff, simulated }: {
+  requestId: string; canSave: boolean; canHandoff: boolean; simulated: boolean;
 }) {
   const [result, setResult] = useState<RequestDraft>();
   const [error, setError] = useState<number>();
@@ -158,7 +156,7 @@ export function RequestDraftEditor({ requestId, canSave, simulated }: {
       <h1 className="text-3xl font-semibold">Privacy request draft</h1>
       {result && <p className="text-sm font-semibold">PREPARED / NOT SENT</p>}
     </header>
-    {result ? <Editor initial={result} canSave={canSave} /> : error ? <div className="space-y-2">
+    {result ? <Editor initial={result} canSave={canSave} canHandoff={canHandoff} simulated={simulated} /> : error ? <div className="space-y-2">
       <p role="alert">{error === 404 ? "No approved prepared request was found."
         : error === 401 ? "Sign in to review this draft." : "The draft could not be loaded."}</p>
       {error !== 404 && <button type="button" className={button} onClick={() => { setError(undefined); setRevision(value => value + 1); }}>Retry</button>}
