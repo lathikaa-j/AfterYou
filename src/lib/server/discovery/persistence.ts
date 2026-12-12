@@ -40,4 +40,15 @@ export async function listServicesForCurrentUser() {
   catch { throw new PersistenceError(); }
 }
 
+export async function listEvidenceForCurrentUser() {
+  const user = await requireVerifiedUser();
+  const client = await createSupabaseServerClient();
+  const { data: rows, error } = await client.from("evidence_items").select("id,user_id,source_type,source_label,observed_at,captured_at,excerpt,synthetic").eq("user_id", user.id).order("observed_at", { ascending: false });
+  if (error) throw new PersistenceError();
+  const parsed = z.array(evidenceRow).safeParse(rows);
+  if (!parsed.success || !parsed.data.every(row => row.user_id === user.id)) throw new PersistenceError();
+  try { return parsed.data.map(mapEvidence); }
+  catch { throw new PersistenceError(); }
+}
+
 export { serviceRow, evidenceRow, serviceEvidenceRow };
