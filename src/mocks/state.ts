@@ -51,7 +51,8 @@ export class MockState {
   analysePolicy(input: unknown) {
     this.requireAuth(); this.guardAi(); const parsed = PolicyInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400);
     const service = this.services.find(s => s.id === parsed.data.serviceId); if (!service) throw new MockApiError("NOT_FOUND", 404);
-    const finding: FindingItem = { id: crypto.randomUUID(), serviceId: service.id, claim: "The organisation describes retention; current retention is unverified.", classification: "DECLARED", evidenceIds: service.evidenceIds, source: parsed.data.policyUrl || "Synthetic policy statement", explanation: "Attributed to the organisation.", limitations: "No independent verification of current server-side retention.", observedAt: null, analysedAt: now() };
+    const passage = "In this fictional demonstration, we keep account records for 30 days after account closure.";
+    const finding: FindingItem = { id: crypto.randomUUID(), serviceId: service.id, claim: passage, classification: "DECLARED", evidenceIds: [], source: `${parsed.data.policyUrl || "https://example.com/privacy"}#p1`, explanation: `Synthetic privacy policy passage: ${passage}`, limitations: "A fictional policy declaration does not prove any real service holds or deletes personal data.", observedAt: null, analysedAt: now() };
     this.findings.push(finding); this.policies.push({ serviceId: service.id, policyUrl: parsed.data.policyUrl || null, analysedAt: now(), findings: [finding] });
     return { job: this.makeJob("POLICY", [{ kind: "policy", id: service.id }]) };
   }

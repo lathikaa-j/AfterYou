@@ -27,6 +27,8 @@ Status key: **VERIFIED** means inspected in this repository; **IMPLEMENTED** mea
 
 ## Shared agent jobs
 
+L6-A adds a guarded Policy Intelligence execution path with a shared `POLICY` job, existing Groq provider, exact browser-host association, 24-hour maximum job reuse, and an unversioned atomic SQL/citation draft. Production policy readiness remains false. See [Policy Intelligence Agent](policy-intelligence-agent.md).
+
 `GET /api/jobs/:id` reads an owned persisted job with the shared Supabase session. The server-only lifecycle repository and draft migration are implemented locally. L3 import and L4 Discovery still need jointly reviewed atomic writers and live verification. See [shared agent jobs](agent-jobs.md).
 
 ## Privacy Decision Agent (T3)

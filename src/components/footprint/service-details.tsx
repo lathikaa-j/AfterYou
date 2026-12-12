@@ -1,5 +1,6 @@
 "use client";
 import type { Evidence, Service } from "@/lib/contracts";
+import { PolicySection } from "./policy-section";
 
 export function evidenceProvenance(source: Evidence["sourceType"]): "OBSERVED" | "DECLARED" | "UNKNOWN" {
   if (source === "EMAIL" || source === "BROWSER" || source === "OAUTH") return "OBSERVED";
@@ -25,6 +26,7 @@ export function ServiceDetails({ service, evidence, loading, error, mock, onClos
         <p>{item.sourceLabel}</p><p>Observed: {new Date(item.observedAt).toLocaleString()}</p><p>{item.excerpt}</p>
       </li>)}</ul>}
       <p>Historical registration or browsing evidence does not prove an active account. A receipt does not prove an active subscription.</p>
+      <PolicySection key={service.id} serviceId={service.id} mock={mock} />
     </div>}
   </aside>;
 }
