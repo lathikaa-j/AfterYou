@@ -44,6 +44,7 @@ export function EvidenceImportForm() {
     setBusy(true); setMessage(""); setResult("");
     try {
       const data = await contractRequest("import", { body: preview });
+      if (isMockApiEnabled()) sessionStorage.setItem("afteryou-demo-evidence-ids", JSON.stringify(data.evidence.map(item => item.id)));
       setResult(`${data.evidence.length} evidence item(s) accepted. Discovery job: ${data.job.status}.`);
       setPreview(null);
     } catch { setMessage("Import was not completed. Your preview remains available; retry after the service is ready."); }
