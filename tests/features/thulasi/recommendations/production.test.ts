@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/recommendations/route";
 import { POST } from "@/app/api/recommendations/generate/route";
+import { AiProviderError } from "@/lib/ai/provider";
 import { routes } from "@/lib/contracts";
 import { generateOwnedRecommendationDrafts } from "@/lib/server/recommendations/generate";
 import { requireRecommendationsPageAccess } from "@/lib/server/recommendations/page-access";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), redirect: vi.fn(), createClient: vi.fn(), rpc: vi.fn(), getJob: vi.fn(), getProvider: vi.fn() }));
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), redirect: vi.fn(), createClient: vi.fn(), rpc: vi.fn(), getProvider: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/server/auth", () => ({
@@ -14,20 +15,32 @@ vi.mock("@/lib/server/auth", () => ({
   unauthorisedResponse: () => Response.json({ error: { code: "UNAUTHORISED" } }, { status: 401 }),
 }));
 vi.mock("@/lib/server/supabase/server", () => ({ createSupabaseServerClient: mocks.createClient }));
-vi.mock("@/lib/server/jobs/repository", () => ({ createJobRepository: () => ({ getJob: mocks.getJob }) }));
 vi.mock("@/lib/server/ai/groq", () => ({ getGroqAiProvider: mocks.getProvider }));
 
-const [owner, other, serviceId, jobId, evidenceId] = Array.from({ length: 5 }, () => crypto.randomUUID());
+const [owner, other, serviceId, jobId, evidenceId, claimId] = Array.from({ length: 6 }, () => crypto.randomUUID());
 const row = { owner, serviceId, action: "ACCESS", rationale: "Owner-scoped rationale.", evidenceIds: [evidenceId],
   status: "PROPOSED", createdAt: "2026-12-12T00:00:00Z", decidedAt: null };
 const get = (query = "") => GET(new Request(`http://localhost/api/recommendations${query}`));
-const post = (body: unknown) => POST(new Request("http://localhost/api/recommendations/generate", { method: "POST", body: JSON.stringify(body) }));
+const post = (body: unknown, key?: string) => POST(new Request("http://localhost/api/recommendations/generate", {
+  method: "POST", body: JSON.stringify(body), headers: key ? { "Idempotency-Key": key } : undefined,
+}));
+const context = [{ owner, id: serviceId, relationship: "ACCOUNT", essential: false,
+  evidence: [{ id: evidenceId, source: "EMAIL", synthetic: false }], findings: [] }];
+const job = { id: jobId, user_id: owner, type: "RECOMMENDATIONS", status: "RUNNING", progress: 0, result_refs: [],
+  error_code: null, created_at: row.createdAt, updated_at: row.createdAt };
+const success = { ...job, status: "SUCCEEDED", progress: 100, result_refs: [{ kind: "recommendation", id: crypto.randomUUID() }] };
+const result = (currentJob: unknown = job, claimed = false) => ({ job: currentJob, claimed, serviceIds: [serviceId] });
+const rpc = (data: unknown, error?: { code: string }) => mocks.rpc.mockReturnValueOnce({ abortSignal: vi.fn().mockResolvedValue({ data, error }) });
+const commands = () => mocks.rpc.mock.calls.filter(([name]) => name === "mutate_my_recommendation_job")
+  .map(([, proof]) => JSON.parse(proof.p_payload));
 
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.redirect.mockImplementation(() => { throw new Error("Redirected"); });
   mocks.auth.mockResolvedValue({ id: owner });
   mocks.createClient.mockResolvedValue({ rpc: mocks.rpc });
+  vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_GENERATION", "");
+  vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "a".repeat(64));
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -81,19 +94,75 @@ describe("recommendation HTTP and owner boundaries", () => {
     }
   });
 
-  it("requires a claimed job and complete owned context, and uses the T2 default before any AI call", async () => {
+  it("uses the claimed job's stored selection and requires complete owned context before any AI call", async () => {
     const client = await createSupabaseServerClient();
-    const call = () => generateOwnedRecommendationDrafts(client, owner, jobId, { serviceIds: [serviceId] });
-    const evidence = [{ id: evidenceId, source: "EMAIL", synthetic: false }];
-    const service = { owner, id: serviceId, relationship: "ACCOUNT", essential: false, evidence, findings: [] };
-    mocks.getJob.mockResolvedValueOnce(null).mockResolvedValue({ type: "RECOMMENDATIONS", status: "RUNNING" });
-    await expect(call()).rejects.toMatchObject({ code: "UNAVAILABLE" });
-    mocks.rpc.mockResolvedValueOnce({ data: [] }).mockResolvedValueOnce({ data: [{ ...service, owner: other }] })
-      .mockResolvedValueOnce({ data: [service] }).mockResolvedValueOnce({ data: null });
+    const signal = new AbortController().signal;
+    const call = () => generateOwnedRecommendationDrafts(client, owner, jobId, claimId, signal);
+    rpc(null, { code: "23514" });
+    await expect(call()).rejects.toMatchObject({ code: "CONFLICT" });
+    rpc(result()); rpc([]);
     await expect(call()).rejects.toMatchObject({ code: "NOT_FOUND" });
+    rpc(result()); rpc([{ ...context[0], owner: other }]);
     await expect(call()).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    rpc(result()); rpc(context); rpc(null);
     await expect(call()).resolves.toMatchObject([{ action: "ACCESS", evidenceIds: [evidenceId] }]);
     expect(mocks.getProvider).not.toHaveBeenCalled();
     expect(mocks.rpc).toHaveBeenLastCalledWith("read_my_privacy_preferences");
+  });
+
+  it("uses a single completion RPC for proposals and job success, then reuses the committed job on retry", async () => {
+    vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_GENERATION", "true");
+    const body = { serviceIds: [serviceId] };
+    expect((await post(body)).status).toBe(400);
+    rpc(result(job, true)); rpc(result()); rpc(context); rpc(null); rpc(result(success));
+    const generated = await post(body, jobId);
+    expect(generated.status).toBe(202);
+    const response = routes.generate.response.parse(await generated.json());
+    expect(response.data.job).toMatchObject({ status: "SUCCEEDED", id: jobId });
+    expect(response.meta.simulated).toBe(false);
+    expect(commands().map(command => command.operation)).toEqual(["claim", "check", "complete"]);
+    expect(commands()[2]).toMatchObject({ owner, jobId, claimId: commands()[0].claimId,
+      drafts: [{ serviceId, action: "ACCESS", evidenceIds: [evidenceId] }] });
+    expect(mocks.getProvider).not.toHaveBeenCalled();
+    rpc(result(success));
+    expect((await post(body, jobId)).status).toBe(202);
+    expect(commands().map(command => command.operation)).toEqual(["claim", "check", "complete", "claim"]);
+  });
+
+  it("does not regenerate on a running retry, missing writer, or a conflicting selection", async () => {
+    vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_GENERATION", "true");
+    vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "");
+    expect((await post({ serviceIds: [serviceId] }, jobId)).status).toBe(503);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "a".repeat(64));
+    rpc(result());
+    expect((await post({ serviceIds: [serviceId] }, jobId)).status).toBe(202);
+    rpc(null, { code: "23514" });
+    expect((await post({ serviceIds: [other] }, jobId)).status).toBe(409);
+    expect(commands().map(command => command.operation)).toEqual(["claim", "claim"]);
+    expect(mocks.getProvider).not.toHaveBeenCalled();
+  });
+
+  it("records an allowlisted failure for the owned claim when consented provider work fails", async () => {
+    vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_GENERATION", "true");
+    mocks.getProvider.mockReturnValue({ generate: vi.fn().mockRejectedValue(new AiProviderError("RATE_LIMIT", "private message")) });
+    rpc(result(job, true)); rpc(result()); rpc(context);
+    rpc({ userId: owner, allowExternalAi: true, redactBeforeAi: true, notifyOnResponse: true, protectedServiceIds: [], updatedAt: row.createdAt });
+    rpc(result({ ...job, status: "FAILED", error_code: "RATE_LIMITED" }));
+    const response = await post({ serviceIds: [serviceId] }, jobId);
+    expect(response.status).toBe(202);
+    expect(await response.json()).toMatchObject({ data: { job: { status: "FAILED", error: { code: "RATE_LIMITED" } } } });
+    expect(commands().at(-1)).toMatchObject({ operation: "fail", errorCode: "RATE_LIMITED" });
+    expect(JSON.stringify(commands())).not.toContain("private message");
+  });
+
+  it("preserves an uncertain completion for reconciliation by the same stable ID", async () => {
+    vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_GENERATION", "true");
+    rpc(result(job, true)); rpc(result()); rpc(context); rpc(null); rpc(null, { code: "FETCH_ERROR" });
+    expect((await post({ serviceIds: [serviceId] }, jobId)).status).toBe(503);
+    expect(commands().map(command => command.operation)).toEqual(["claim", "check", "complete"]);
+    rpc(result(success));
+    expect((await post({ serviceIds: [serviceId] }, jobId)).status).toBe(202);
+    expect(commands().map(command => command.operation)).toEqual(["claim", "check", "complete", "claim"]);
   });
 });

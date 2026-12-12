@@ -28,8 +28,9 @@ export function createRecommendationRepository(client: Client, owner: string) {
       const hasMore = parsed.data.length > limit && tail !== undefined;
       return { items, page: { limit, hasMore, cursor: hasMore ? Buffer.from(tail.id).toString("base64url") : null } };
     },
-    async loadContext(serviceIds: string[]) {
-      const response = await client.rpc("read_my_decision_context", { p_services: serviceIds });
+    async loadContext(serviceIds: string[], signal?: AbortSignal) {
+      const request = client.rpc("read_my_decision_context", { p_services: serviceIds });
+      const response = await (signal ? request.abortSignal(signal) : request);
       const parsed = DecisionContext.safeParse(response.data);
       if (response.error || !parsed.success || parsed.data.some(service => service.owner !== owner || !serviceIds.includes(service.id)) ||
           new Set(parsed.data.map(service => service.id)).size !== parsed.data.length) {

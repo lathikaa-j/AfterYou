@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadPreferences, loadServices } from "@/components/preferences/api";
 import { isMockApiEnabled } from "@/lib/client/config";
 import type { Job, Preferences, Recommendation, Service } from "@/lib/contracts";
@@ -37,8 +37,10 @@ function RecommendationCard({ item, service, protectedService }: { item: Recomme
   );
 }
 
-export function RecommendationsPanel() {
+export function RecommendationsPanel({ generationEnabled = false }: { generationEnabled?: boolean }) {
   const mock = isMockApiEnabled();
+  const canGenerate = mock || generationEnabled;
+  const attempt = useRef<{ id: string; selection: string } | null>(null);
   const [services, setServices] = useState<Service[] | null>();
   const [preferences, setPreferences] = useState<Preferences>();
   const [items, setItems] = useState<Recommendation[]>([]);
@@ -89,18 +91,23 @@ export function RecommendationsPanel() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!mock || starting || pending || !selected.length) return;
+    if (!canGenerate || starting || pending || !selected.length) return;
+    const selection = [...selected].sort().join(",");
+    if (!attempt.current || attempt.current.selection !== selection || job?.status === "FAILED" || job?.status === "SUCCEEDED") {
+      attempt.current = { id: crypto.randomUUID(), selection };
+    }
+    const runId = attempt.current.id;
     setStarting(true);
     setJob(undefined);
     setJobError("");
     setPollCount(0);
     try {
-      const { job: next } = await startRecommendations(selected);
+      const { job: next } = await startRecommendations(selected, runId);
       if (next.type !== "RECOMMENDATIONS") throw new Error("Unexpected job");
       setJob(next);
       if (next.status === "SUCCEEDED") setRevision(value => value + 1);
     } catch {
-      setJobError("The recommendation run could not be started.");
+      setJobError("The recommendation run could not be confirmed. Retry the same selection to check this run.");
     } finally {
       setStarting(false);
     }
@@ -132,7 +139,7 @@ export function RecommendationsPanel() {
         <Link className="text-sm underline" href="/preferences">Privacy preferences</Link>
       </header>
 
-      {mock ? (
+      {canGenerate ? (
         <form className="space-y-3" onSubmit={submit}>
           <fieldset className="space-y-2 rounded-lg border border-slate-300 p-4" disabled={starting || pending}>
             <legend className="px-1 font-medium">Services to review (up to 10)</legend>
@@ -144,11 +151,11 @@ export function RecommendationsPanel() {
                 <span>{service.name}{service.isEssential || preferences?.protectedServiceIds.includes(service.id) ? " (protected or essential)" : ""}</span>
               </label>
             ))}
-            {services === undefined && <p className="text-sm">Loading demo services…</p>}
-            {services === null && <p className="text-sm">Demo services could not be loaded. Use the <Link href="/mock-smoke" className="underline">synthetic sign-in page</Link> and return here.</p>}
-            {services?.length === 0 && <p className="text-sm">No demo services are available to review.</p>}
+            {services === undefined && <p className="text-sm">Loading services…</p>}
+            {services === null && <p className="text-sm">Services could not be loaded. {mock && <>Use the <Link href="/mock-smoke" className="underline">synthetic sign-in page</Link> and return here.</>}</p>}
+            {services?.length === 0 && <p className="text-sm">No services are available to review.</p>}
           </fieldset>
-          <button className={button} disabled={!selected.length || starting || pending}>Generate demo recommendations</button>
+          <button className={button} disabled={!selected.length || starting || pending}>{mock ? "Generate demo recommendations" : "Generate recommendations"}</button>
         </form>
       ) : <p className="rounded-md border border-slate-300 p-4 text-sm">Generation is unavailable while recommendation job persistence is being verified.</p>}
 

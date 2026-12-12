@@ -5,10 +5,11 @@ import { PreferencesError, type PreferencesRepository } from "./service";
 
 type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
-export function createSupabasePreferencesRepository(client: Client): PreferencesRepository {
+export function createSupabasePreferencesRepository(client: Client, signal?: AbortSignal): PreferencesRepository {
   return {
     async readForOwner() {
-      const { data, error } = await client.rpc("read_my_privacy_preferences");
+      const request = client.rpc("read_my_privacy_preferences");
+      const { data, error } = await (signal ? request.abortSignal(signal) : request);
       if (error) throw error;
       return data === null ? null : Preferences.parse(data);
     },

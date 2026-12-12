@@ -1,8 +1,9 @@
 import "server-only";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Id, Job } from "@/lib/contracts";
 import type { createSupabaseServerClient } from "@/lib/server/supabase/server";
+import { signJobCommand } from "./sign-command";
 
 type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 export type JobType = Job["type"];
@@ -46,7 +47,7 @@ function parseInput<T>(schema: z.ZodType<T>, input: unknown): T {
   return parsed.data;
 }
 
-function mapJob(input: unknown, owner: string): Job {
+export function parseOwnedJob(input: unknown, owner: string): Job {
   const parsed = rowSchema.safeParse(input);
   if (!parsed.success || parsed.data.user_id !== owner) throw new JobRepositoryError("INTERNAL");
   const row = parsed.data;
@@ -76,18 +77,16 @@ export function createJobRepository(client: Client, verifiedUserId: string) {
   const owner = parseInput(Id, verifiedUserId).toLowerCase();
 
   async function mutate(operation: Mutation): Promise<Job> {
-    const writerKey = process.env.AFTERYOU_JOB_WRITER_KEY;
-    if (!writerKey || !/^[a-f0-9]{64}$/.test(writerKey)) throw new JobRepositoryError("INTERNAL");
+    const signature = signJobCommand("afteryou.agent_jobs.v1", owner, operation);
+    if (!signature) throw new JobRepositoryError("INTERNAL");
     try {
-      const payload = JSON.stringify({ scope: "afteryou.agent_jobs.v1", owner, expires: Math.floor(Date.now() / 1000) + 30, ...operation });
-      const signature = createHmac("sha256", Buffer.from(writerKey, "hex")).update(payload).digest("hex");
-      const { data, error } = await client.rpc("mutate_my_agent_job", { p_payload: payload, p_signature: signature });
+      const { data, error } = await client.rpc("mutate_my_agent_job", signature);
       if (error) {
         const code = error.code === "P0002" ? "NOT_FOUND" : error.code === "23514" ? "CONFLICT" :
           error.code === "22023" ? "VALIDATION" : "INTERNAL";
         throw new JobRepositoryError(code);
       }
-      const job = mapJob(data, owner);
+      const job = parseOwnedJob(data, owner);
       if (job.id !== operation.id || (operation.operation === "create"
         ? job.type !== operation.type : job.status !== resultingStatus[operation.operation])) {
         throw new JobRepositoryError("INTERNAL");
@@ -119,7 +118,7 @@ export function createJobRepository(client: Client, verifiedUserId: string) {
           .eq("user_id", owner).eq("id", jobId).maybeSingle();
         if (error) throw new JobRepositoryError("INTERNAL");
         if (data === null) return null;
-        const job = mapJob(data, owner);
+        const job = parseOwnedJob(data, owner);
         if (job.id !== jobId) throw new JobRepositoryError("INTERNAL");
         return job;
       } catch {
