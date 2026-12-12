@@ -19,3 +19,5 @@ Team decision: implement functional features first, then refine branding and vis
 - Synthetic fixtures and demo flows carry visible "Synthetic demo data" or "Simulated" labels at the point of use.
 
 See [PRD](PRD.md) for user journeys, [API contract](api-contract.md) for statuses and [tasks](TASKS.md) for implementation ownership.
+
+L5 functional graph checkpoint (12 December): `/app/footprint` now has React Flow service relationships, deterministic radial layout, search/relationship filters, keyboard-accessible synchronized list and owner-scoped service details with linked evidence. `GET /api/services/:id` uses the existing Service contract. Mock mode uses the same graph types and a labeled synthetic journey. See [digital footprint graph](digital-footprint-graph.md). Final visual design remains deferred; no new schema or production gate change.

@@ -44,7 +44,7 @@ export function EvidenceImportForm() {
     setBusy(true); setMessage(""); setResult("");
     try {
       const data = await contractRequest("import", { body: preview });
-      if (isMockApiEnabled()) sessionStorage.setItem("afteryou-demo-evidence-ids", JSON.stringify(data.evidence.map(item => item.id)));
+      if (isMockApiEnabled()) { sessionStorage.setItem("afteryou-demo-evidence-ids", JSON.stringify(data.evidence.map(item => item.id))); sessionStorage.setItem("afteryou-demo-evidence", JSON.stringify(data.evidence)); }
       let job = data.job;
       for (let attempt = 0; attempt < 8 && job.status !== "SUCCEEDED" && job.status !== "FAILED"; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 1000));

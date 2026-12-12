@@ -5,3 +5,5 @@ Run `npm ci` then `npm run dev:mock`. This cross-platform script sets `NEXT_PUBL
 `components.json` prepares shadcn/ui with Tailwind v4, React Server Components and the existing `@` aliases. Add only components actually needed by the frontend; generated component dependencies and licence notices require coordination when added.
 
 Both developers build their own feature UI and tests. Lathikaa owns shared layout, navigation, design primitives and authentication; Thulasi Ram consumes those shared interfaces and owns his Decision & Action pages and components. New feature tests belong under `tests/features/lathikaa/**` or `tests/features/thulasi/**`; the existing `tests/frontend/**` directory remains a shared foundation test. See `feature-ownership.md` for exact paths.
+
+L5 graph implementation: `/app/footprint` and `GET /api/services/:id` are functional with real owner-scoped Service/Evidence reads and labeled synthetic MSW mode. See [digital footprint graph](digital-footprint-graph.md) for types, filters, detail loading and L6 extension points. No new migration or contract change.
