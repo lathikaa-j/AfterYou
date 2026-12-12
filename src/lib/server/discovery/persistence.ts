@@ -51,4 +51,27 @@ export async function listEvidenceForCurrentUser() {
   catch { throw new PersistenceError(); }
 }
 
+/** Re-read exact selected content and database fingerprints before claiming an AI job. */
+export async function loadSelectedEvidenceFingerprintsForCurrentUser(selected: z.infer<typeof EvidenceContract>[]) {
+  const user = await requireVerifiedUser();
+  if (!selected.length || selected.length > 100) throw new PersistenceError();
+  const client = await createSupabaseServerClient();
+  const rowWithFingerprint = evidenceRow.extend({ fingerprint: z.string().regex(/^[0-9a-f]{64}$/) });
+  const { data, error } = await client.from("evidence_items")
+    .select("id,user_id,source_type,source_label,observed_at,captured_at,excerpt,synthetic,fingerprint")
+    .eq("user_id", user.id).in("id", selected.map(item => item.id));
+  if (error) throw new PersistenceError();
+  const rows = z.array(rowWithFingerprint).safeParse(data);
+  if (!rows.success || rows.data.length !== selected.length) throw new PersistenceError();
+  return selected.map(item => {
+    const row = rows.data.find(candidate => candidate.id === item.id);
+    if (!row || row.user_id !== user.id || row.source_type !== item.sourceType ||
+        row.source_label !== item.sourceLabel || row.excerpt !== item.excerpt ||
+        row.synthetic !== item.synthetic || row.observed_at !== item.observedAt) {
+      throw new PersistenceError();
+    }
+    return { id: item.id, fingerprint: row.fingerprint };
+  });
+}
+
 export { serviceRow, evidenceRow, serviceEvidenceRow };

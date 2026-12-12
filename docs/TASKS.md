@@ -37,3 +37,5 @@ L4-A (12 December): fingerprint migration renamed to `20261212120300`. Thulasi r
 L4-A.1 (12 December): fingerprint correction prepared for joint review; database trigger, existing-row backfill, duplicate abort and preflight are implemented in unapplied SQL. Isolated PostgreSQL and hosted preflight remain pending; do not mark DB-01 complete.
 
 L4-C (12 December): atomic production import code and unversioned SQL draft prepared. `20261212120700` is not approved; the route remains safely unavailable. Fingerprint/jobs/atomic import migration application, writer setup and hosted isolation/transaction checks are pending. DI-02 stays BLOCKED. See [evidence import](evidence-import.md).
+
+L4-D (12 December): guarded Discovery orchestration, consent enforcement, service planning and atomic SQL draft prepared. Production remains disabled pending migration approval, SQL/hosted verification, writer setup, canonical host/confidence decisions and L4-C activation. DI-03 stays BLOCKED. See [Discovery Agent](discovery-agent.md).
