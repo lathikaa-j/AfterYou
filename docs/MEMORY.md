@@ -1,5 +1,9 @@
 # Development handoff
 
+## T4 Human Approval Centre
+
+The Recommendations page now supports explicit, confirmed synthetic decisions. Owner-scoped production routes default to 503. Draft migration `20261212121000` atomically records a decision and, on approval, creates one prepared request row with an immutable snapshot of the approved material. The mock flow and frozen contracts are unchanged. Hosted verification is pending. See [T4 handoff](human-approval.md).
+
 ## T3 Decision Agent checkpoint
 
 The local T3 slice adds evidence-grounded recommendation drafts, a consent-aware server adapter, an owner-scoped read API and a synthetic review UI. Provisional migration `20261212120600` adds immutable selections and a scoped, signed transaction for claims, atomic completion and failure. The synchronous path uses stable retry keys. Production generation still returns 503 by default, before AI or writes. Hosted migrations, two-user verification and recovery for stalled claims remain pending. See the [T3 handoff](decision-agent.md).

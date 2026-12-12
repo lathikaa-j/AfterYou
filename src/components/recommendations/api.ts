@@ -21,3 +21,10 @@ export async function startRecommendations(serviceIds: string[], jobId: string) 
   return routes.generate.response.parse(data).data;
 }
 export const readRecommendationJob = (id: string) => contractRequest("job", { path: routes.job.path.replace(":id", encodeURIComponent(id)) });
+
+export function submitRecommendationDecision(id: string, decision: "approve" | "reject") {
+  return contractRequest(decision, {
+    path: routes[decision].path.replace(":id", encodeURIComponent(id)),
+    body: {},
+  });
+}
