@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton, StatusLabel, SurfaceCard } from "@/components/ui/afteryou";
 import styles from "../decision-action.module.css";
 
 import Link from "next/link";
@@ -9,7 +10,6 @@ import { RequestStatus, routes, type PrivacyRequest } from "@/lib/contracts";
 import { draftActionLabels } from "@/lib/requests/draft-template";
 import { requestStatusLabels } from "@/lib/requests/tracker";
 
-const control = styles.button;
 
 async function fetchPage(status: PrivacyRequest["status"] | null, simulated: boolean, cursor?: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ limit: "20" });
@@ -66,7 +66,7 @@ function RequestResults({ status, simulated, names }: {
   return <section aria-label="Request results" className="space-y-3">
     {error && <div className="space-y-2">
       <p className={styles.error} role="alert">{items ? "The next page could not be loaded." : "Request history could not be loaded."}</p>
-      {!items && <button className={control} type="button" onClick={() => { setError(false); setRevision(value => value + 1); }}>Retry</button>}
+      {!items && <ActionButton variant="secondary" type="button" onClick={() => { setError(false); setRevision(value => value + 1); }}>Retry</ActionButton>}
     </div>}
     {!error && items === undefined && <p className={styles.notice} role="status">Loading requests…</p>}
     {items?.length === 0 && <p className={styles.card}>{status ? "No requests match this status." : "No requests yet."}</p>}
@@ -74,20 +74,20 @@ function RequestResults({ status, simulated, names }: {
       {items?.map(item => {
         const last = item.timeline.at(-1);
         const action = item.action === "NONE" ? "No action" : draftActionLabels[item.action];
-        return <article key={item.id} className={styles.card + " space-y-3"}>
+        return <SurfaceCard key={item.id} className="min-w-0 space-y-3">
           <h2 className={styles.cardTitle}>{names.get(item.serviceId) ?? "Service " + item.serviceId}</h2>
           <p>{action}</p>
           <div className="flex flex-wrap gap-2">
-            <span className={styles.badge}>{requestStatusLabels[item.status]}</span>
-            {simulated && <span className={styles.badge}>Simulated</span>}
+            <StatusLabel tone={item.status === "FAILED" ? "danger" : item.status === "UNRESOLVED" ? "warning" : "info"}>{requestStatusLabels[item.status]}</StatusLabel>
+            {simulated && <span className="ay-demo-label">Simulated</span>}
           </div>
           {item.submittedAt && <p className="text-sm">Submission USER-REPORTED / UNVERIFIED</p>}
           {last && <p className="text-sm">{last.detail} <time dateTime={last.at}>{last.at}</time></p>}
           <Link className={styles.actionLink} href={"/requests/" + item.id}>View request and activity</Link>
-        </article>;
+        </SurfaceCard>;
       })}
     </div>
-    {cursor && <button type="button" className={control} onClick={more} disabled={busy}>{busy ? "Loading…" : "Load more requests"}</button>}
+    {cursor && <ActionButton type="button" variant="secondary" onClick={more} disabled={busy}>{busy ? "Loading…" : "Load more requests"}</ActionButton>}
   </section>;
 }
 
@@ -107,7 +107,7 @@ export function RequestTracker({ simulated }: { simulated: boolean }) {
     <header className={styles.masthead + " space-y-3"}>
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/recommendations" className={styles.actionLink}>Privacy recommendations</Link>
-        {simulated && <p className={styles.badge}>Synthetic demo</p>}
+        {simulated && <span className="ay-demo-label">Synthetic demo</span>}
       </div>
       <h1>Privacy request tracker</h1>
       <p>Review approved actions, reported submissions, and recorded company responses.</p>

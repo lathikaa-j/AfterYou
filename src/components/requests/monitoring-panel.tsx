@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton, StatusLabel } from "@/components/ui/afteryou";
 import styles from "../decision-action.module.css";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -9,7 +10,6 @@ import {
   type Monitoring,
 } from "@/lib/requests/monitoring";
 
-const button = styles.button;
 const field = styles.field + " block w-full";
 const postJson = (body: unknown) => ({
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -109,7 +109,7 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
   return <section className={styles.card + " space-y-5"} aria-labelledby="monitoring-heading">
     <h2 className={styles.sectionTitle} id="monitoring-heading">Submission and company responses</h2>
     {submission ? <div className="space-y-1">
-      <p className={styles.badge}>USER-REPORTED / UNVERIFIED</p>
+      <StatusLabel tone="warning">USER-REPORTED / UNVERIFIED</StatusLabel>
       <p>Reported submission time <time dateTime={submission.submittedAt}>{submission.submittedAt}</time></p>
       <p>Recorded <time dateTime={submission.recordedAt}>{submission.recordedAt}</time></p>
     </div> : isCompanyRequest && enabled ? <form aria-label="Report submission" className="space-y-2" onSubmit={declare}>
@@ -121,7 +121,7 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
       </label>
       <label className={styles.checkRow}><input type="checkbox" checked={confirmed} disabled={busy}
         onChange={event => setConfirmed(event.target.checked)} />I submitted this request myself.</label>
-      <button className={button + " " + styles.primary} disabled={!confirmed || !submittedAt || busy}>Record submission</button>
+      <ActionButton variant="primary" disabled={!confirmed || !submittedAt || busy}>Record submission</ActionButton>
     </form> : enabled ? <p>This approved action is a personal review note.</p> : null}
     {!enabled && <p>Monitoring writes are currently unavailable.</p>}
 
@@ -139,7 +139,7 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
       <ol className="space-y-3 border-l-2 border-[var(--ay-border,#ccd8e8)] pl-4">
         {request.timeline.map(event => <li key={event.id} className="space-y-1 py-1">
           <time className={styles.muted} dateTime={event.at}>{event.at}</time>
-          {event.simulated && <span className={styles.badge + " ml-2"}>Simulated</span>}
+          {event.simulated && <span className="ay-demo-label ml-2">Simulated</span>}
           <p>{event.detail}</p>
         </li>)}
       </ol>
@@ -156,7 +156,7 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
         <textarea className={field} rows={6} value={body} maxLength={50000} disabled={busy}
           onChange={event => { setBody(event.target.value); setPreview(undefined); }} required />
       </label>
-      <button className={button} disabled={busy}>Preview response</button>
+      <ActionButton variant="secondary" disabled={busy}>Preview response</ActionButton>
     </form>}
     {preview && explanation && <div className={styles.notice + " space-y-3"} aria-label="Response preview" role="region">
       <h3 className={styles.cardTitle}>Preview pasted response</h3>
@@ -164,8 +164,8 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
       <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words text-sm">{preview.body}</pre>
       <p>{explanation.label}. {explanation.explanation}</p>
       <p>{RESPONSE_LIMITATION} {explanation.next}</p>
-      <button type="button" className={button + " " + styles.primary} disabled={busy} onClick={saveResponse}>Confirm and save response</button>
-      <button type="button" className={button} disabled={busy} onClick={() => setPreview(undefined)}>Cancel preview</button>
+      <ActionButton type="button" variant="primary" disabled={busy} onClick={saveResponse}>Confirm and save response</ActionButton>
+      <ActionButton type="button" variant="secondary" disabled={busy} onClick={() => setPreview(undefined)}>Cancel preview</ActionButton>
     </div>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {note && <p className={styles.notice} role="status">{note}</p>}

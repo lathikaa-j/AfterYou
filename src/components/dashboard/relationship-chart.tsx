@@ -10,7 +10,7 @@ export function RelationshipChart({ rows }: { rows: Row[] }) {
       <XAxis dataKey="label" angle={-25} textAnchor="end" interval={0} height={58} tick={{ fontSize: 11 }} />
       <YAxis allowDecimals={false} width={32} />
       <Tooltip formatter={(value: number) => [value, "Services"]} />
-      <Bar dataKey="count" fill="currentColor" />
+      <Bar dataKey="count" fill="var(--ay-chart-1)" />
     </BarChart></ResponsiveContainer>
   </div>;
 }

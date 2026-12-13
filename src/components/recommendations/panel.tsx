@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ActionButton, StatusLabel, SurfaceCard } from "@/components/ui/afteryou";
 import styles from "../decision-action.module.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadPreferences, loadServices } from "@/components/preferences/api";
@@ -16,7 +17,6 @@ const actionLabels: Record<Recommendation["action"], string> = {
 const reviewStatus: Record<Recommendation["status"], string> = {
   PROPOSED: "Proposed for review", APPROVED: "Approved", REJECTED: "Rejected",
 };
-const button = styles.button;
 
 function RecommendationCard({ item, service, protectedService, canDecide, onDecision, simulated }: {
   simulated: boolean;
@@ -69,10 +69,10 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
   }
 
   return (
-    <article className={styles.card + " space-y-3"}>
+    <SurfaceCard className="min-w-0 space-y-3">
       <div className="flex flex-wrap gap-2">
-        <span className={styles.badge}>{reviewStatus[item.status]}</span>
-        {simulated && <span className={styles.badge}>Simulated</span>}
+        <StatusLabel tone={item.status === "APPROVED" ? "success" : item.status === "REJECTED" ? "warning" : "info"}>{reviewStatus[item.status]}</StatusLabel>
+        {simulated && <span className="ay-demo-label">Simulated</span>}
       </div>
       <h3 className={styles.cardTitle}>{actionLabels[item.action]}</h3>
       <p className="break-words text-sm text-slate-700">{service?.name ?? `Service ${item.serviceId}`}</p>
@@ -93,16 +93,16 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
             <>
               <p>{choice === "approve" ? "Approve this action and record a prepared request for later review?" : "Reject this recommendation?"}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={button + " " + (choice === "approve" ? styles.primary : styles.reject)} ref={confirmButton} disabled={confirmDisabled} onClick={confirmDecision}>
+                <button type="button" className={choice === "approve" ? "ay-action ay-action-primary" : "ay-action ay-action-danger"} ref={confirmButton} disabled={confirmDisabled} onClick={confirmDecision}>
                   {choice === "approve" ? "Confirm approval" : "Confirm rejection"}
                 </button>
-                <button type="button" className={button} disabled={saving} onClick={() => { returnFocus.current = choice; setChoice(undefined); setDecisionError(false); }}>Cancel</button>
+                <ActionButton type="button" variant="secondary" disabled={saving} onClick={() => { returnFocus.current = choice; setChoice(undefined); setDecisionError(false); }}>Cancel</ActionButton>
               </div>
             </>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={button + " " + styles.primary} ref={approveButton} disabled={!allowApproval} onClick={() => setChoice("approve")}>Approve</button>
-              <button type="button" className={button + " " + styles.reject} ref={rejectButton} onClick={() => setChoice("reject")}>Reject</button>
+              <button type="button" className="ay-action ay-action-primary" ref={approveButton} disabled={!allowApproval} onClick={() => setChoice("approve")}>Approve</button>
+              <button type="button" className="ay-action ay-action-danger" ref={rejectButton} onClick={() => setChoice("reject")}>Reject</button>
             </div>
           )}
           {decisionError && <p role="alert" className={styles.error}>The decision could not be confirmed. Retry the same decision or refresh to check its status.</p>}
@@ -117,7 +117,7 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
           {requestId && <Link className={styles.actionLink} href={`/requests/${requestId}`}>Review prepared request</Link>}
         </div>
       )}
-    </article>
+    </SurfaceCard>
   );
 }
 
@@ -220,7 +220,7 @@ export function RecommendationsPanel({ generationEnabled = false, decisionsEnabl
   return (
     <main className={styles.page + " space-y-7"}>
       <header className={styles.masthead + " space-y-3"}>
-        {mock && <p className={styles.badge}>Synthetic demo</p>}
+        {mock && <span className="ay-demo-label">Synthetic demo</span>}
         <h1>Privacy recommendations</h1>
         <p>Review options, supporting evidence, and uncertainty before taking any action.</p>
         <p className="text-sm">A recommendation alone never submits a privacy request.</p>
@@ -243,14 +243,14 @@ export function RecommendationsPanel({ generationEnabled = false, decisionsEnabl
             {services === null && <p className="text-sm">Services could not be loaded. {mock && <>Use the <Link href="/mock-smoke" className="underline">synthetic sign-in page</Link> and return here.</>}</p>}
             {services?.length === 0 && <p className="text-sm">No services are available to review.</p>}
           </fieldset>
-          <button className={button + " " + styles.primary} disabled={!selected.length || starting || pending}>{mock ? "Generate demo recommendations" : "Generate recommendations"}</button>
+          <ActionButton variant="primary" disabled={!selected.length || starting || pending}>{mock ? "Generate demo recommendations" : "Generate recommendations"}</ActionButton>
         </form>
       ) : <p className={styles.notice}>Generation is unavailable while recommendation job persistence is being verified.</p>}
 
       {job && <p className={styles.notice} role="status">{job.status === "SUCCEEDED" ? "Recommendation run completed." : job.status === "FAILED" ? "Recommendation run failed." : `Recommendation job ${job.status.toLowerCase()}.`}</p>}
       {jobError && <p className={styles.error} role="alert">{jobError}</p>}
       {pending && (jobError || pollCount >= 20) && (
-        <button type="button" className={button} onClick={() => { setPollCount(0); setJobError(""); }}>Check job status</button>
+        <ActionButton type="button" variant="secondary" onClick={() => { setPollCount(0); setJobError(""); }}>Check job status</ActionButton>
       )}
 
       <section className="space-y-3" aria-busy={initial || moreBusy}>
@@ -258,7 +258,7 @@ export function RecommendationsPanel({ generationEnabled = false, decisionsEnabl
         {!canDecide && <p className="text-sm">Approval and rejection are unavailable while decision persistence is being verified.</p>}
         {initial && <p role="status">Loading recommendations…</p>}
         {listError && <div className="space-y-2"><p role="alert">Saved recommendations could not be loaded.</p>
-          <button type="button" className={button} onClick={() => setRevision(value => value + 1)}>Retry list</button></div>}
+          <ActionButton type="button" variant="secondary" onClick={() => setRevision(value => value + 1)}>Retry list</ActionButton></div>}
         {!initial && !listError && !items.length && <p>No recommendations to review.</p>}
         <div className={styles.grid}>
           {items.map(item => {
@@ -268,7 +268,7 @@ export function RecommendationsPanel({ generationEnabled = false, decisionsEnabl
               canDecide={canDecide} onDecision={decision => setDecisions(current => ({ ...current, [decision.id]: decision }))} />;
           })}
         </div>
-        {cursor && <button type="button" className={button} disabled={moreBusy} onClick={more}>Load more recommendations</button>}
+        {cursor && <ActionButton type="button" variant="secondary" disabled={moreBusy} onClick={more}>Load more recommendations</ActionButton>}
       </section>
     </main>
   );

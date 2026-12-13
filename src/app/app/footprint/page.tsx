@@ -19,8 +19,7 @@ export default async function FootprintPage() {
     } catch { error = "Your footprint could not be loaded. Reload to try again."; }
   }
   return <main className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
-    <h1 className="text-2xl font-semibold">Digital footprint</h1>
-    <p>Services appear from available evidence. Relationships and current data retention may be uncertain.</p>
+    <header className="ay-masthead"><p className="ay-eyebrow">Explore your connections</p><h1>Digital footprint</h1><p>Services appear from available evidence. Relationships and current data retention may be uncertain.</p></header>
     <FootprintExplorer initialServices={services} initialEvidence={evidence} initialError={error} mock={mock} />
   </main>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton } from "@/components/ui/afteryou";
 import styles from "../decision-action.module.css";
 
 import { useRef, useState } from "react";
@@ -7,7 +8,6 @@ import { routes } from "@/lib/contracts";
 import type { DraftApproval, DraftContent, SavedRequestDraft } from "@/lib/requests/draft-contract";
 import { handoffKey, isHandoffReceipt } from "@/lib/requests/handoff";
 
-const button = styles.button;
 
 export function RequestHandoff({ approval, draft, text, dirty, valid, blocked, enabled, simulated }: {
   approval: DraftApproval;
@@ -79,16 +79,16 @@ export function RequestHandoff({ approval, draft, text, dirty, valid, blocked, e
     {dirty && <p className={styles.warning}>You have unsaved edits. Copying includes those edits. Save and review them before recording a handoff.</p>}
     {!draft && !dirty && <p className="text-sm">Save a draft before recording a handoff.</p>}
     {!enabled && <p className={styles.notice}>Handoff recording is unavailable. You can still copy the draft.</p>}
-    <button type="button" className={button} onClick={copy} disabled={!valid}>Copy draft</button>
+    <ActionButton type="button" variant="secondary" onClick={copy} disabled={!valid}>Copy draft</ActionButton>
     {enabled && !recorded && <>
       <label className={styles.checkRow}>
         <input type="checkbox" className="mt-1" checked={reviewed} disabled={!ready || busy}
           onChange={event => setReviewed(event.target.checked)} />
         <span>I reviewed the saved draft and it matches the approved service and action.</span>
       </label>
-      <button type="button" className={button} disabled={!ready || !reviewed || busy} onClick={confirm}>
+      <ActionButton type="button" variant="secondary" disabled={!ready || !reviewed || busy} onClick={confirm}>
         {busy ? "Recording…" : "Confirm manual handoff"}
-      </button>
+      </ActionButton>
     </>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {note && <p className={styles.notice} role="status">{note}</p>}

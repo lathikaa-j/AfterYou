@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ActionButton, StatusLabel } from "@/components/ui/afteryou";
 import styles from "../decision-action.module.css";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { isMockApiEnabled } from "@/lib/client/config";
@@ -11,7 +12,6 @@ type LoadState = { status: "loading" } | { status: "error"; unauthorised: boolea
   { status: "ready"; saved: Preferences; draft: Preferences };
 type ServicesState = { status: "loading" | "error" } | { status: "ready"; items: Service[] };
 
-const actionClass = styles.button;
 
 function Option({ id, label, description, checked, onChange }: {
   id: string; label: string; description: ReactNode; checked: boolean; onChange: (checked: boolean) => void;
@@ -91,7 +91,7 @@ export function PreferencesForm() {
   return (
     <main className={styles.page + " " + styles.narrow + " space-y-6"}>
       <header className={styles.masthead + " space-y-3"}>
-        {mock && <p className={styles.badge}>Synthetic demo data</p>}
+        {mock && <span className="ay-demo-label">Synthetic demo data</span>}
         <h1>Privacy preferences</h1>
         <p>Choose your AI processing, notification, and service protection settings.</p>
       </header>
@@ -102,10 +102,10 @@ export function PreferencesForm() {
           <p role="alert">{load.unauthorised ? "Sign in to manage privacy preferences." : "Privacy preferences are unavailable right now."}</p>
           {mock && load.unauthorised && <p>Open the <Link className="underline" href="/mock-smoke">synthetic sign-in page</Link>, then return here.</p>}
           {!mock && load.unauthorised && <Link className="underline" href="/login?next=%2Fpreferences">Sign in</Link>}
-          <button className={actionClass} type="button" onClick={() => {
+          <ActionButton variant="secondary" type="button" onClick={() => {
             setLoad({ status: "loading" });
             setLoadAttempt(attempt => attempt + 1);
-          }}>Retry loading preferences</button>
+          }}>Retry loading preferences</ActionButton>
         </section>
       )}
 
@@ -135,10 +135,10 @@ export function PreferencesForm() {
               {services.status === "loading" && <p className="mt-3" role="status">Loading services…</p>}
               {services.status === "error" && <div className="mt-3 space-y-2">
                 <p role="alert">Could not load services. You can still edit your other preferences.</p>
-                <button className={actionClass} type="button" onClick={() => {
+                <ActionButton variant="secondary" type="button" onClick={() => {
                   setServices({ status: "loading" });
                   setServiceAttempt(attempt => attempt + 1);
-                }}>Retry loading services</button>
+                }}>Retry loading services</ActionButton>
               </div>}
               {services.status === "ready" && (services.items.length === 0
                 ? <p className="mt-3 text-sm">No services available to protect.</p>
@@ -153,7 +153,7 @@ export function PreferencesForm() {
                             edit(draft => ({ ...draft, protectedServiceIds: setServiceProtection(draft.protectedServiceIds, service.id, enabled) }));
                           }} />
                         <span className="break-words">{service.name}</span>
-                        {checked && <span className={styles.badge}>Protected</span>}
+                        {checked && <StatusLabel tone="warning">Protected</StatusLabel>}
                       </label>
                     </li>;
                   })}
@@ -162,9 +162,9 @@ export function PreferencesForm() {
           </fieldset>
 
           <div className={styles.card + " flex flex-wrap items-center gap-3"}>
-            <button className={actionClass + " " + styles.primary} disabled={saving || !dirty}>
+            <ActionButton variant="primary" disabled={saving || !dirty}>
               {saving ? "Saving…" : saveState === "error" || saveState === "unauthorised" ? "Retry save" : "Save preferences"}
-            </button>
+            </ActionButton>
             <p role="status" className={saveState === "success" ? styles.success : styles.muted}>{saving ? "Saving preferences…" : saveState === "success" ? "Privacy preferences saved." : dirty ? "Unsaved changes" : ""}</p>
           </div>
           {(saveState === "error" || saveState === "unauthorised") && (

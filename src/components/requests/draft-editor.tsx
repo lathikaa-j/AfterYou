@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionButton, StatusLabel } from "@/components/ui/afteryou";
 import styles from "../decision-action.module.css";
 
 import Link from "next/link";
@@ -11,7 +12,6 @@ import { RequestHandoff } from "./handoff";
 import { loadMonitoring, RequestMonitoringPanel } from "./monitoring-panel";
 import type { Monitoring } from "@/lib/requests/monitoring";
 
-const button = styles.button;
 const field = styles.field + " block w-full";
 
 function getText({ approval, draft }: RequestDraft): DraftContent {
@@ -114,7 +114,7 @@ function Editor({ initial, canSave, canHandoff, simulated }: {
           onChange={event => edit("body", event.target.value)} required />
       </label>
       <div className="flex flex-wrap gap-2">
-        {canSave && <button className={button + " " + styles.primary} disabled={busy || conflict || !valid}>{busy ? "Please wait" : "Save draft"}</button>}
+        {canSave && <ActionButton variant="primary" disabled={busy || conflict || !valid}>{busy ? "Please wait" : "Save draft"}</ActionButton>}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {note && <p className={styles.success} role="status">{note}</p>}
@@ -128,10 +128,10 @@ function Editor({ initial, canSave, canHandoff, simulated }: {
         <p className="break-words font-medium">{getText(latest).subject}</p>
         <p className="whitespace-pre-wrap break-words">{getText(latest).body}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={button} onClick={() => resolveConflict(true)}>Use saved draft</button>
-          <button type="button" className={button} onClick={() => resolveConflict(false)}>Keep my edits</button>
+          <ActionButton type="button" variant="secondary" onClick={() => resolveConflict(true)}>Use saved draft</ActionButton>
+          <ActionButton type="button" variant="secondary" onClick={() => resolveConflict(false)}>Keep my edits</ActionButton>
         </div>
-      </> : <button type="button" className={button} onClick={reviewLatest} disabled={busy}>Review saved version</button>}
+      </> : <ActionButton type="button" variant="secondary" onClick={reviewLatest} disabled={busy}>Review saved version</ActionButton>}
     </section>}
   </>;
 }
@@ -169,12 +169,12 @@ export function RequestDraftEditor({ requestId, canSave, canHandoff, canMonitor,
     <header className={styles.masthead + " space-y-3"}>
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/requests" className={styles.actionLink}>Back to request tracker</Link>
-        {simulated && <p className={styles.badge}>Synthetic demo</p>}
+        {simulated && <span className="ay-demo-label">Synthetic demo</span>}
       </div>
       <h1>Privacy request draft</h1>
-      {monitoring && <p className={styles.badge}>
-        {prepared ? "PREPARED / NOT SENT" : monitoring?.request.status}
-      </p>}
+      {monitoring && <StatusLabel>
+        {prepared ? "PREPARED / NOT SENT" : monitoring.request.status}
+      </StatusLabel>}
       {historicalDraft && result && <p className="text-sm">Current status is unavailable. Showing the approved draft snapshot.</p>}
     </header>
     {result && <div className="space-y-5" hidden={!showDraft}>
@@ -183,12 +183,12 @@ export function RequestDraftEditor({ requestId, canSave, canHandoff, canMonitor,
     {showDraft && !result && (error ? <div className="space-y-2">
       <p className={styles.error} role="alert">{error === 404 ? "No approved prepared request was found."
         : error === 401 ? "Sign in to review this draft." : "The draft could not be loaded."}</p>
-      {error !== 404 && <button type="button" className={button} onClick={() => { setError(undefined); setRevision(value => value + 1); }}>Retry</button>}
+      {error !== 404 && <ActionButton type="button" variant="secondary" onClick={() => { setError(undefined); setRevision(value => value + 1); }}>Retry</ActionButton>}
     </div> : <p className={styles.notice} role="status">Loading draft…</p>)}
     {monitoring === undefined && <p className={styles.notice} role="status">Loading request status…</p>}
     {monitoring === null && canMonitor && <div className="space-y-2">
       <p role="alert">Request monitoring could not be loaded.</p>
-      <button className={button} type="button" onClick={() => { setMonitoring(undefined); setRevision(value => value + 1); }}>Retry request status</button>
+      <ActionButton variant="secondary" type="button" onClick={() => { setMonitoring(undefined); setRevision(value => value + 1); }}>Retry request status</ActionButton>
     </div>}
     {monitoring && <RequestMonitoringPanel record={monitoring} onChange={setMonitoring} enabled={canMonitor} simulated={simulated} />}
   </main>;

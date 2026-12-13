@@ -20,5 +20,5 @@ export default async function DiscoveryPage() {
       aiConsent = (await createPreferencesService(createSupabasePreferencesRepository(client), async () => user.id).load()).allowExternalAi;
     } catch { /* Unavailable database remains a safe disabled state. */ }
   }
-  return <main className="mx-auto max-w-2xl p-6"><h1 className="text-2xl font-semibold">Discovery</h1><p>Analyze evidence to identify possible service relationships. Results do not verify current account status or retention.</p><DiscoveryPanel evidence={evidence} mock={mock} aiConsent={aiConsent} /></main>;
+  return <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6"><header className="ay-masthead"><p className="ay-eyebrow">Evidence to relationships</p><h1>Discovery</h1><p>Analyze evidence to identify possible service relationships. Results do not verify current account status or retention.</p></header><DiscoveryPanel evidence={evidence} mock={mock} aiConsent={aiConsent} /></main>;
 }
