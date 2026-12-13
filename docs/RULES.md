@@ -1,5 +1,9 @@
 # Engineering and collaboration rules
 
+## UI design authority
+
+The approved Option A direction is [DESIGN](DESIGN.md) and its [L8 specifications](design/undertone-reference.md). Undertone by Jitu Raut is visual inspiration, not a template to import, remix or clone. Future UI work must use the AfterYou token/component/page/motion rules, create original page composition, graphics, animations and demonstrations with the existing Next.js, React, Tailwind and Motion stack, and pass [UI acceptance](design/ui-acceptance.md). Do not copy Undertone code, proprietary assets, illustrations, logos, writing or animation files; use only appropriately licensed fonts and external assets. Exact reference CSS and interactions were not verified; do not present estimates as source facts. Keep route ownership and frozen behavior intact. Show provenance, uncertainty, unavailable data, real request states and local synthetic labels in the interface. UI changes do not authorize production import, Discovery or policy gates.
+
 ## Development quality gates
 
 Before implementation, inspect the TypeScript target, installed package versions, shared Zod/types and actual module signatures. During work, keep important agent, API, persistence and provider boundaries explicitly typed; preserve literal unions, validate runtime input, handle null/undefined, and stay within the installed framework and compilation target. Avoid `any`, unsafe assertions, `@ts-ignore`, `@ts-nocheck`, weakened strict settings, dependency upgrades without approval, and contract changes used to hide implementation errors.

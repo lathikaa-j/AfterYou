@@ -29,8 +29,14 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | SE-02 | Recheck production dependency advisories | P0 | Joint | — | Fresh audit reviewed before live deployment; historical record in dependency-security.md | TODO |
 | DP-01 | Vercel deployment, demo and submission | P0 | Lathikaa J coordinates; joint demo | IN-01, SE-01, SE-02 | Node 24.x build/smoke check and rehearsed synthetic-labelled journey | TODO |
 | ST-01 | Expanded sources, policy comparison and follow-up automation | P2 | Feature owner by slice | DP-01 | Scope and tests after MVP stability | TODO |
+| L8-A | Authoritative Undertone-inspired UI/UX documentation | P1 | Lathikaa; Thulasi reviews owned pages | L7 | DESIGN and five design specs, route/ownership audit, reference limits, doc validation; no runtime change | DONE |
+| L8-B | Implement approved visual system across landing and authenticated routes | P1 | Lathikaa shared/Discovery; Thulasi Decision/Action | L8-A, integration coordination | UI acceptance matrix, accessible responsive review, all five quality gates; production gates unchanged | TODO |
 
 **T1 is complete locally; production Groq and shared jobs are integrated in this branch.** The synthetic MSW journey is not a production end-to-end journey.
+
+L8-A (13 December): documentation-only Option A specification completed in [DESIGN](DESIGN.md) and [design specs](design/undertone-reference.md). Public Framer marketplace desktop/mobile screenshots were inspected; live preview interaction and tablet behavior could not be verified. Current and published integration route trees were audited. No UI/code, contract, migration, readiness gate or Git integration operation was performed. L8-B implementation remains TODO and requires owner coordination and fresh gates.
+
+L8-A originality clarification: Undertone by Jitu Raut remains visual inspiration. The design docs now require independently composed AfterYou pages, components, graphics and motion, prohibit template import/remix and copied source/assets/content/demos, and replace exact-replication checks with visual consistency and originality checks. Font/asset licensing remains mandatory. Documentation-only status and L8-B TODO are unchanged.
 
 L4-A (12 December): fingerprint migration renamed to `20261212120300`. Thulasi reports the first three migrations applied and two-user RLS tested. L3/L4 atomic integration and joint migration decisions remain pending. Keep DI-02, DI-03 and DB-01 open.
 
