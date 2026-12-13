@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "../decision-action.module.css";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { isMockApiEnabled } from "@/lib/client/config";
 import type { Preferences, Service } from "@/lib/contracts";
@@ -10,15 +11,15 @@ type LoadState = { status: "loading" } | { status: "error"; unauthorised: boolea
   { status: "ready"; saved: Preferences; draft: Preferences };
 type ServicesState = { status: "loading" | "error" } | { status: "ready"; items: Service[] };
 
-const actionClass = "rounded border border-slate-600 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-50";
+const actionClass = styles.button;
 
 function Option({ id, label, description, checked, onChange }: {
   id: string; label: string; description: ReactNode; checked: boolean; onChange: (checked: boolean) => void;
 }) {
   return (
     <div>
-      <label className="flex items-start gap-3 font-medium" htmlFor={id}>
-        <input id={id} className="mt-1 size-4 accent-slate-800" type="checkbox" checked={checked}
+      <label className={styles.checkRow + " font-semibold"} htmlFor={id}>
+        <input id={id} className="size-4" type="checkbox" checked={checked}
           aria-describedby={id + "-description"} onChange={event => onChange(event.target.checked)} />
         {label}
       </label>
@@ -88,14 +89,16 @@ export function PreferencesForm() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 text-slate-900 sm:px-8">
-      {mock && <p className="mb-2 text-sm font-medium text-slate-700">Synthetic demo data</p>}
-      <h1 className="text-3xl font-semibold">Privacy preferences</h1>
-      <p className="mt-2 text-slate-700">Choose your AI processing, notification, and service protection settings.</p>
+    <main className={styles.page + " " + styles.narrow + " space-y-6"}>
+      <header className={styles.masthead + " space-y-3"}>
+        {mock && <p className={styles.badge}>Synthetic demo data</p>}
+        <h1>Privacy preferences</h1>
+        <p>Choose your AI processing, notification, and service protection settings.</p>
+      </header>
 
       {load.status === "loading" && <p className="mt-6" role="status">Loading privacy preferences…</p>}
       {load.status === "error" && (
-        <section className="mt-6 space-y-3">
+        <section className={styles.card + " space-y-3"}>
           <p role="alert">{load.unauthorised ? "Sign in to manage privacy preferences." : "Privacy preferences are unavailable right now."}</p>
           {mock && load.unauthorised && <p>Open the <Link className="underline" href="/mock-smoke">synthetic sign-in page</Link>, then return here.</p>}
           {!mock && load.unauthorised && <Link className="underline" href="/login?next=%2Fpreferences">Sign in</Link>}
@@ -108,20 +111,26 @@ export function PreferencesForm() {
 
       {load.status === "ready" && (
         <form className="mt-7 space-y-5" onSubmit={submit} aria-busy={saving}>
-          <fieldset className="space-y-5" disabled={saving}>
+          <fieldset className="min-w-0 space-y-5" disabled={saving}>
             <legend className="sr-only">Editable privacy preferences</legend>
-            <Option id="external-ai" label="Allow external AI processing" checked={load.draft.allowExternalAi}
+            <section className={styles.card + " space-y-3"}>
+              <h2 className={styles.sectionTitle}>AI processing</h2>
+              <Option id="external-ai" label="Allow external AI processing" checked={load.draft.allowExternalAi}
               description="Allows eligible analysis to use the configured external AI provider. Privacy actions still require your explicit approval."
               onChange={allowExternalAi => edit(draft => ({ ...draft, allowExternalAi }))} />
             <Option id="redaction" label="Redact personal information before AI processing" checked={load.draft.redactBeforeAi}
               description={<>This setting records your preference for removing personal information from AI inputs. <strong>Turning it off may expose personal information to the external provider during eligible analysis.</strong></>}
               onChange={redactBeforeAi => edit(draft => ({ ...draft, redactBeforeAi }))} />
-            <Option id="response-notifications" label="Notify me when a company responds" checked={load.draft.notifyOnResponse}
+            </section>
+            <section className={styles.card + " space-y-3"}>
+              <h2 className={styles.sectionTitle}>Notifications</h2>
+              <Option id="response-notifications" label="Notify me when a company responds" checked={load.draft.notifyOnResponse}
               description="Records whether you want response notifications. Notification delivery is pending."
               onChange={notifyOnResponse => edit(draft => ({ ...draft, notifyOnResponse }))} />
 
-            <fieldset className="rounded border border-slate-300 px-4 pb-4">
-              <legend className="px-1 font-semibold">Protected services</legend>
+            </section>
+            <section className={styles.card} aria-labelledby="protected-services">
+              <h2 id="protected-services" className={styles.sectionTitle}>Protected services</h2>
               <p className="mt-1 text-sm text-slate-700">Select services that need extra caution when the Decision Agent recommends actions that could disrupt access.</p>
               {services.status === "loading" && <p className="mt-3" role="status">Loading services…</p>}
               {services.status === "error" && <div className="mt-3 space-y-2">
@@ -137,29 +146,29 @@ export function PreferencesForm() {
                   {services.items.map(service => {
                     const checked = load.draft.protectedServiceIds.includes(service.id);
                     return <li key={service.id}>
-                      <label className="flex min-w-0 flex-wrap items-center gap-3 py-2">
-                        <input className="size-4 accent-slate-800" type="checkbox" checked={checked}
+                      <label className={styles.checkRow + " flex-wrap"}>
+                        <input className="size-4" type="checkbox" checked={checked}
                           onChange={event => {
                             const enabled = event.target.checked;
                             edit(draft => ({ ...draft, protectedServiceIds: setServiceProtection(draft.protectedServiceIds, service.id, enabled) }));
                           }} />
                         <span className="break-words">{service.name}</span>
-                        {checked && <span className="rounded bg-slate-100 px-2 py-1 text-xs font-medium">Protected</span>}
+                        {checked && <span className={styles.badge}>Protected</span>}
                       </label>
                     </li>;
                   })}
                 </ul>)}
-            </fieldset>
+            </section>
           </fieldset>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button className={actionClass + " bg-slate-900 text-white"} disabled={saving || !dirty}>
+          <div className={styles.card + " flex flex-wrap items-center gap-3"}>
+            <button className={actionClass + " " + styles.primary} disabled={saving || !dirty}>
               {saving ? "Saving…" : saveState === "error" || saveState === "unauthorised" ? "Retry save" : "Save preferences"}
             </button>
-            <p role="status">{saving ? "Saving preferences…" : saveState === "success" ? "Privacy preferences saved." : dirty ? "Unsaved changes" : ""}</p>
+            <p role="status" className={saveState === "success" ? styles.success : styles.muted}>{saving ? "Saving preferences…" : saveState === "success" ? "Privacy preferences saved." : dirty ? "Unsaved changes" : ""}</p>
           </div>
           {(saveState === "error" || saveState === "unauthorised") && (
-            <p role="alert" className="text-red-800">
+            <p role="alert" className={styles.error}>
               {saveState === "unauthorised" ? "Sign in again to save. Your edits are still here." : "Could not confirm the save. Your edits are still here. Retry to save them."}
             </p>
           )}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "../decision-action.module.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadPreferences, loadServices } from "@/components/preferences/api";
 import { isMockApiEnabled } from "@/lib/client/config";
@@ -15,9 +16,10 @@ const actionLabels: Record<Recommendation["action"], string> = {
 const reviewStatus: Record<Recommendation["status"], string> = {
   PROPOSED: "Proposed for review", APPROVED: "Approved", REJECTED: "Rejected",
 };
-const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
+const button = styles.button;
 
-function RecommendationCard({ item, service, protectedService, canDecide, onDecision }: {
+function RecommendationCard({ item, service, protectedService, canDecide, onDecision, simulated }: {
+  simulated: boolean;
   item: Recommendation;
   service?: Service;
   protectedService: boolean;
@@ -30,11 +32,19 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
   const [decisionError, setDecisionError] = useState(false);
   const inFlight = useRef(false);
   const confirmButton = useRef<HTMLButtonElement>(null);
+  const approveButton = useRef<HTMLButtonElement>(null);
+  const rejectButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<"approve" | "reject" | undefined>(undefined);
   const allowApproval = Boolean(service) && item.action !== "NONE" && (!protectedService || item.action === "ACCESS");
   const confirmDisabled = saving || (choice === "approve" && !allowApproval);
 
   useEffect(() => {
-    if (choice) confirmButton.current?.focus();
+    if (choice) {
+      confirmButton.current?.focus();
+    } else if (returnFocus.current) {
+      (returnFocus.current === "approve" ? approveButton : rejectButton).current?.focus();
+      returnFocus.current = undefined;
+    }
   }, [choice]);
 
   async function confirmDecision() {
@@ -59,14 +69,18 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
   }
 
   return (
-    <article className="space-y-2 rounded-lg border border-slate-300 p-4">
-      <h3 className="text-lg font-semibold">{actionLabels[item.action]}</h3>
-      <p className="break-words text-sm text-slate-700">{service?.name ?? `Service ${item.serviceId}`} · {reviewStatus[item.status]}</p>
-      {protectedService && <p className="text-sm font-medium text-amber-900">Protected or essential service. Review any consequences for access before changing settings.</p>}
+    <article className={styles.card + " space-y-3"}>
+      <div className="flex flex-wrap gap-2">
+        <span className={styles.badge}>{reviewStatus[item.status]}</span>
+        {simulated && <span className={styles.badge}>Simulated</span>}
+      </div>
+      <h3 className={styles.cardTitle}>{actionLabels[item.action]}</h3>
+      <p className="break-words text-sm text-slate-700">{service?.name ?? `Service ${item.serviceId}`}</p>
+      {protectedService && <p className={styles.warning}>Protected or essential service. Review any consequences for access before changing settings.</p>}
       <p className="break-words">{item.rationale}</p>
-      <p className="text-sm text-slate-700">Historical evidence leaves current account status and provider retention uncertain.</p>
+      <p className={styles.notice}>Historical evidence leaves current account status and provider retention uncertain.</p>
       {item.evidenceIds.length ? (
-        <details className="text-sm">
+        <details className={styles.disclosure + " text-sm"}>
           <summary className="cursor-pointer font-medium">Supporting evidence ({item.evidenceIds.length})</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {item.evidenceIds.map(id => <li key={id} className="break-all font-mono">{id}</li>)}
@@ -74,24 +88,24 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
         </details>
       ) : <p className="text-sm text-slate-700">No evidence links supplied.</p>}
       {canDecide && item.status === "PROPOSED" && (
-        <div className="space-y-2 border-t border-slate-200 pt-3">
+        <div className={choice ? styles.notice + " space-y-3" : "space-y-3 border-t border-slate-200 pt-3"}>
           {choice ? (
             <>
               <p>{choice === "approve" ? "Approve this action and record a prepared request for later review?" : "Reject this recommendation?"}</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={button} ref={confirmButton} disabled={confirmDisabled} onClick={confirmDecision}>
+                <button type="button" className={button + " " + (choice === "approve" ? styles.primary : styles.reject)} ref={confirmButton} disabled={confirmDisabled} onClick={confirmDecision}>
                   {choice === "approve" ? "Confirm approval" : "Confirm rejection"}
                 </button>
-                <button type="button" className={button} disabled={saving} onClick={() => { setChoice(undefined); setDecisionError(false); }}>Cancel</button>
+                <button type="button" className={button} disabled={saving} onClick={() => { returnFocus.current = choice; setChoice(undefined); setDecisionError(false); }}>Cancel</button>
               </div>
             </>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={button} disabled={!allowApproval} onClick={() => setChoice("approve")}>Approve</button>
-              <button type="button" className={button} onClick={() => setChoice("reject")}>Reject</button>
+              <button type="button" className={button + " " + styles.primary} ref={approveButton} disabled={!allowApproval} onClick={() => setChoice("approve")}>Approve</button>
+              <button type="button" className={button + " " + styles.reject} ref={rejectButton} onClick={() => setChoice("reject")}>Reject</button>
             </div>
           )}
-          {decisionError && <p role="alert" className="text-sm">The decision could not be confirmed. Retry the same decision or refresh to check its status.</p>}
+          {decisionError && <p role="alert" className={styles.error}>The decision could not be confirmed. Retry the same decision or refresh to check its status.</p>}
         </div>
       )}
       {item.status !== "PROPOSED" && (
@@ -100,7 +114,7 @@ function RecommendationCard({ item, service, protectedService, canDecide, onDeci
             {item.status === "REJECTED" ? "Rejected. No request created."
               : requestId ? `Approved. Prepared request reference: ${requestId}.` : "Approval recorded."}
           </p>
-          {requestId && <Link className="underline" href={`/requests/${requestId}`}>Review prepared request</Link>}
+          {requestId && <Link className={styles.actionLink} href={`/requests/${requestId}`}>Review prepared request</Link>}
         </div>
       )}
     </article>
@@ -204,21 +218,21 @@ export function RecommendationsPanel({ generationEnabled = false, decisionsEnabl
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-7 px-4 py-8 text-slate-900 sm:px-8">
-      <header className="space-y-2">
-        {mock && <p className="text-sm font-medium text-slate-700">Synthetic demo</p>}
-        <h1 className="text-3xl font-semibold">Privacy recommendations</h1>
-        <p className="text-slate-700">Review options, supporting evidence, and uncertainty before taking any action.</p>
-        <p className="text-sm text-slate-700">A recommendation alone never submits a privacy request.</p>
-        <Link className="text-sm underline" href="/preferences">Privacy preferences</Link>
+    <main className={styles.page + " space-y-7"}>
+      <header className={styles.masthead + " space-y-3"}>
+        {mock && <p className={styles.badge}>Synthetic demo</p>}
+        <h1>Privacy recommendations</h1>
+        <p>Review options, supporting evidence, and uncertainty before taking any action.</p>
+        <p className="text-sm">A recommendation alone never submits a privacy request.</p>
+        <Link className={styles.actionLink} href="/preferences">Privacy preferences</Link>
       </header>
 
       {canGenerate ? (
-        <form className="space-y-3" onSubmit={submit}>
-          <fieldset className="space-y-2 rounded-lg border border-slate-300 p-4" disabled={starting || pending}>
-            <legend className="px-1 font-medium">Services to review (up to 10)</legend>
+        <form className={styles.card + " space-y-4"} onSubmit={submit}>
+          <fieldset className="min-w-0 space-y-2" disabled={starting || pending}>
+            <legend className={styles.cardTitle}>Services to review (up to 10)</legend>
             {services?.map(service => (
-              <label className="flex items-start gap-2" key={service.id}>
+              <label className={styles.checkRow} key={service.id}>
                 <input type="checkbox" className="mt-1" checked={selected.includes(service.id)}
                   disabled={selected.length >= 10 && !selected.includes(service.id)}
                   onChange={event => setSelected(current => event.target.checked ? [...current, service.id] : current.filter(id => id !== service.id))} />
@@ -229,29 +243,31 @@ export function RecommendationsPanel({ generationEnabled = false, decisionsEnabl
             {services === null && <p className="text-sm">Services could not be loaded. {mock && <>Use the <Link href="/mock-smoke" className="underline">synthetic sign-in page</Link> and return here.</>}</p>}
             {services?.length === 0 && <p className="text-sm">No services are available to review.</p>}
           </fieldset>
-          <button className={button} disabled={!selected.length || starting || pending}>{mock ? "Generate demo recommendations" : "Generate recommendations"}</button>
+          <button className={button + " " + styles.primary} disabled={!selected.length || starting || pending}>{mock ? "Generate demo recommendations" : "Generate recommendations"}</button>
         </form>
-      ) : <p className="rounded-md border border-slate-300 p-4 text-sm">Generation is unavailable while recommendation job persistence is being verified.</p>}
+      ) : <p className={styles.notice}>Generation is unavailable while recommendation job persistence is being verified.</p>}
 
-      {job && <p role="status">{job.status === "SUCCEEDED" ? "Recommendation run completed." : job.status === "FAILED" ? "Recommendation run failed." : `Recommendation job ${job.status.toLowerCase()}.`}</p>}
-      {jobError && <p role="alert">{jobError}</p>}
+      {job && <p className={styles.notice} role="status">{job.status === "SUCCEEDED" ? "Recommendation run completed." : job.status === "FAILED" ? "Recommendation run failed." : `Recommendation job ${job.status.toLowerCase()}.`}</p>}
+      {jobError && <p className={styles.error} role="alert">{jobError}</p>}
       {pending && (jobError || pollCount >= 20) && (
         <button type="button" className={button} onClick={() => { setPollCount(0); setJobError(""); }}>Check job status</button>
       )}
 
       <section className="space-y-3" aria-busy={initial || moreBusy}>
-        <h2 className="text-xl font-semibold">Saved recommendations</h2>
+        <h2 className={styles.sectionTitle}>Saved recommendations</h2>
         {!canDecide && <p className="text-sm">Approval and rejection are unavailable while decision persistence is being verified.</p>}
         {initial && <p role="status">Loading recommendations…</p>}
         {listError && <div className="space-y-2"><p role="alert">Saved recommendations could not be loaded.</p>
           <button type="button" className={button} onClick={() => setRevision(value => value + 1)}>Retry list</button></div>}
         {!initial && !listError && !items.length && <p>No recommendations to review.</p>}
-        {items.map(item => {
-          const service = services?.find(service => service.id === item.serviceId);
-          return <RecommendationCard key={item.id} item={decisions[item.id] ?? item} service={service}
-            protectedService={Boolean(service?.isEssential || preferences?.protectedServiceIds.includes(item.serviceId))}
-            canDecide={canDecide} onDecision={decision => setDecisions(current => ({ ...current, [decision.id]: decision }))} />;
-        })}
+        <div className={styles.grid}>
+          {items.map(item => {
+            const service = services?.find(service => service.id === item.serviceId);
+            return <RecommendationCard key={item.id} simulated={mock} item={decisions[item.id] ?? item} service={service}
+              protectedService={Boolean(service?.isEssential || preferences?.protectedServiceIds.includes(item.serviceId))}
+              canDecide={canDecide} onDecision={decision => setDecisions(current => ({ ...current, [decision.id]: decision }))} />;
+          })}
+        </div>
         {cursor && <button type="button" className={button} disabled={moreBusy} onClick={more}>Load more recommendations</button>}
       </section>
     </main>
