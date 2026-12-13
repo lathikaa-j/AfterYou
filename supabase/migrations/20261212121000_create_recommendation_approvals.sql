@@ -112,6 +112,6 @@ end;
 $$;
 
 revoke execute on function public.decide_my_recommendation(uuid, text, text) from public, anon, authenticated, service_role;
-grant execute on function public.decide_my_recommendation(uuid, text, text) to authenticated;
+-- Enable this writer only through a separately approved activation grant.
 
 commit;
