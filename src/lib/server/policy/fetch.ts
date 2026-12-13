@@ -70,7 +70,7 @@ function requestPinned(url: URL, address: string, signal: AbortSignal): Promise<
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
     const req = transport.request(url, {
-      method: "GET", signal, timeout: 7000, agent: false,
+      method: "GET", signal, timeout: 7000, agent: false, family: 4,
       lookup: (_hostname, _options, callback) => callback(null, address, 4),
       headers: { Accept: "text/html, text/plain;q=0.8", "Accept-Encoding": "identity, gzip", "User-Agent": "AfterYou-PolicyReader/1.0" },
     }, response => {

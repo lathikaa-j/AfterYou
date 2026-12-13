@@ -1,11 +1,11 @@
 import "server-only";
 import { z } from "zod";
-import { Id } from "@/lib/contracts";
+import { Id, Timestamp } from "@/lib/contracts";
 import type { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 const snapshot = z.object({ id: Id, user_id: Id, service_id: Id, policy_url: z.string().url().nullable(),
-  analysed_at: z.string().datetime(), retrieved_at: z.string().datetime().nullable(),
+  analysed_at: Timestamp, retrieved_at: Timestamp.nullable(),
   document_fingerprint: z.string().regex(/^[0-9a-f]{64}$/).nullable(), incomplete_coverage: z.boolean().nullable() });
 const citation = z.object({ user_id: Id, analysis_id: Id, finding_id: Id, passage_id: z.string(), exact_quote: z.string() });
 const passage = z.object({ user_id: Id, analysis_id: Id, id: z.string(), heading: z.string(), body: z.string(), source_url: z.string().url() });
