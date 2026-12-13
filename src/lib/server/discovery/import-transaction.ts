@@ -18,11 +18,17 @@ export class ImportTransactionError extends Error {
 }
 
 /** One signed RPC owns import, evidence, and job completion in one database transaction. */
-export async function importOwnedEvidence(client: Client, owner: string, input: NormalizedImport, signal?: AbortSignal): Promise<{ result: z.infer<typeof ImportResult>; duplicateCount: number }> {
+export function prepareSignedImport(owner: string, input: NormalizedImport) {
   const prepared = prepareImport(owner, input);
   const proof = signJobCommand("afteryou.evidence_import.v1", owner, {
     operation: "complete", jobId: prepared.jobId, sourceType: prepared.sourceType, items: prepared.items,
+    bindingVersion: "afteryou.import.binding.v1",
   });
+  return { prepared, proof };
+}
+
+export async function importOwnedEvidence(client: Client, owner: string, input: NormalizedImport, signal?: AbortSignal): Promise<{ result: z.infer<typeof ImportResult>; duplicateCount: number }> {
+  const { prepared, proof } = prepareSignedImport(owner, input);
   if (!proof) throw new ImportTransactionError("UNAVAILABLE");
   try {
     const deadline = AbortSignal.timeout(4500);

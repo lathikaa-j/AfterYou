@@ -5,6 +5,7 @@ do $$
 declare
   owner_a uuid; owner_b uuid; signing_key bytea; item public.evidence_items;
   job_id uuid := gen_random_uuid(); claim_id uuid := gen_random_uuid();
+  failed_job_id uuid := gen_random_uuid(); failed_claim_id uuid := gen_random_uuid();
   payload text; proof text; result jsonb; completed jsonb; refs jsonb;
 begin
   if has_table_privilege('authenticated', 'public.services', 'INSERT')
@@ -62,6 +63,26 @@ begin
     raise exception 'Repeated completion accepted';
   exception when check_violation then null;
   end;
+  payload := jsonb_build_object('operation','claim','jobId',failed_job_id,'claimId',failed_claim_id,
+    'evidence',jsonb_build_array(jsonb_build_object('id',item.id,'fingerprint',item.fingerprint)),
+    'scope','afteryou.discovery_jobs.v1','owner',owner_a,
+    'expires',floor(extract(epoch from clock_timestamp()))::bigint+30)::text;
+  proof := encode(extensions.hmac(convert_to(payload,'UTF8'),signing_key,'sha256'),'hex');
+  if public.mutate_my_discovery_job(payload,proof) ->> 'claimed' <> 'true' then
+    raise exception 'Failure-path claim failed';
+  end if;
+  payload := jsonb_set(payload::jsonb,'{operation}',to_jsonb('fail'::text))::text;
+  payload := ((payload::jsonb - 'evidence') || jsonb_build_object('errorCode','AI_UNAVAILABLE'))::text;
+  proof := encode(extensions.hmac(convert_to(payload,'UTF8'),signing_key,'sha256'),'hex');
+  if public.mutate_my_discovery_job(payload,proof) -> 'job' ->> 'status' <> 'FAILED' then
+    raise exception 'Discovery failure transition failed';
+  end if;
+  payload := ((payload::jsonb - 'errorCode') || jsonb_build_object('operation','claim',
+    'evidence',jsonb_build_array(jsonb_build_object('id',item.id,'fingerprint',item.fingerprint))))::text;
+  proof := encode(extensions.hmac(convert_to(payload,'UTF8'),signing_key,'sha256'),'hex');
+  if public.mutate_my_discovery_job(payload,proof) -> 'job' ->> 'status' <> 'FAILED' then
+    raise exception 'Failed Discovery claim replay changed status';
+  end if;
 end;
 $$;
 rollback;
