@@ -46,7 +46,8 @@ export function normalizeResponse(body: string) {
 // Only isolated, recognized statements are assessed. Mixed, quoted, or directive text stays ambiguous.
 export function assessResponse(body: string, action: PrivacyRequest["action"]): ResponseAssessment {
   const excerpt = normalizeResponse(body);
-  const phrase = excerpt.toLowerCase().replace(/[.!]$/, "");
+  // Match PostgreSQL lower(content collate "C") for the ASCII statement allowlist.
+  const phrase = excerpt.replace(/[A-Z]/g, char => char.toLowerCase()).replace(/[.!]$/, "");
   let assessed: Outcome = "AMBIGUOUS";
   if (["we received your request", "we have received your request", "we acknowledge receipt of your request"].includes(phrase)) assessed = "ACKNOWLEDGEMENT";
   else if (["we need more information to process your request", "please provide more information to process your request"].includes(phrase)) assessed = "MORE_INFORMATION";

@@ -95,6 +95,21 @@ describe("monitoring HTTP boundaries", () => {
     expect(mocks.rpc).toHaveBeenLastCalledWith("declare_my_request_submission", { p_id: id, p_confirmed: true, p_submitted_at: at });
   });
 
+  it("accepts a PostgreSQL ambiguous receipt without Unicode case folding an ASCII allowlist", async () => {
+    const body = "We ac\u212Anowledge receipt of your request.";
+    const assessment = { outcome: "AMBIGUOUS", excerpt: null };
+    mocks.rpc.mockResolvedValueOnce({ data: {
+      owner, request: { ...request, status: "UNRESOLVED", submittedAt: at }, submission, assessment,
+      latestResponse: { ...assessment, source: "USER_DECLARED", receivedAt: at, recordedAt: at },
+    } });
+    const reply = await post(respond, { receivedAt: at, body });
+    expect(reply.status).toBe(202);
+    expect(routes.response.response.parse(await reply.json()).data).toMatchObject({
+      analysis: { classification: "UNRESOLVED", job: null }, request: { status: "UNRESOLVED" },
+    });
+    expect(assessResponse("WE ACKNOWLEDGE RECEIPT OF YOUR REQUEST.", "ERASURE").outcome).toBe("ACKNOWLEDGEMENT");
+  });
+
   it("returns the frozen response envelope with safe analysis and no fabricated evidence or job", async () => {
     const body = "We received your request.";
     const assessment = assessResponse(body, "ERASURE");

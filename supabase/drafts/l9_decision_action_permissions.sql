@@ -1,0 +1,25 @@
+-- REVIEW ONLY. This file deliberately contains no executable statements.
+-- Lathikaa must review and authorize each writer separately after 21000-21400
+-- are present and an isolated hosted walkthrough has verified ownership and retries.
+-- An authenticated EXECUTE grant also exposes the RPC through PostgREST to
+-- ordinary authenticated callers. The HTTP feature flag does not control direct RPCs.
+-- If HTTP-only access is required, design a separate server-bound authorization
+-- mechanism before granting anything. Do not substitute service_role or table grants.
+
+-- Approval (21000):
+-- grant execute on function public.decide_my_recommendation(uuid, text, text) to authenticated;
+-- Draft save (21100):
+-- grant execute on function public.save_my_request_draft(uuid, integer, text, text) to authenticated;
+-- Manual handoff (21200):
+-- grant execute on function public.record_my_request_handoff(uuid, integer, text) to authenticated;
+-- User-reported submission and response import (21300):
+-- grant execute on function public.declare_my_request_submission(uuid, boolean, timestamptz) to authenticated;
+-- grant execute on function public.import_my_request_response(uuid, timestamptz, text) to authenticated;
+
+-- Only if previously approved and granted, revoke the affected capability to
+-- contain direct RPC access while leaving owner-scoped reads intact:
+-- revoke execute on function public.decide_my_recommendation(uuid, text, text) from authenticated;
+-- revoke execute on function public.save_my_request_draft(uuid, integer, text, text) from authenticated;
+-- revoke execute on function public.record_my_request_handoff(uuid, integer, text) from authenticated;
+-- revoke execute on function public.declare_my_request_submission(uuid, boolean, timestamptz) from authenticated;
+-- revoke execute on function public.import_my_request_response(uuid, timestamptz, text) from authenticated;

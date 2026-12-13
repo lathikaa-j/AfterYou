@@ -21,8 +21,8 @@ const [owner, other, serviceId, jobId, evidenceId, claimId] = Array.from({ lengt
 const row = { owner, serviceId, action: "ACCESS", rationale: "Owner-scoped rationale.", evidenceIds: [evidenceId],
   status: "PROPOSED", createdAt: "2026-12-12T00:00:00Z", decidedAt: null };
 const get = (query = "") => GET(new Request(`http://localhost/api/recommendations${query}`));
-const post = (body: unknown, key?: string) => POST(new Request("http://localhost/api/recommendations/generate", {
-  method: "POST", body: JSON.stringify(body), headers: key ? { "Idempotency-Key": key } : undefined,
+const post = (body: unknown, key?: string, headers: Record<string, string> = {}) => POST(new Request("http://localhost/api/recommendations/generate", {
+  method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}), ...headers },
 }));
 const context = [{ owner, id: serviceId, relationship: "ACCOUNT", essential: false,
   evidence: [{ id: evidenceId, source: "EMAIL", synthetic: false }], findings: [] }];
@@ -66,6 +66,15 @@ describe("recommendation HTTP and owner boundaries", () => {
     const unavailable = await post({ serviceIds: [serviceId] });
     expect(unavailable.status).toBe(503);
     expect(await unavailable.json()).toMatchObject({ data: null, meta: { simulated: false } });
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(mocks.getProvider).not.toHaveBeenCalled();
+  });
+
+  it("rejects cross-site or non-JSON generation before creating a job", async () => {
+    vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_GENERATION", "true");
+    const body = { serviceIds: [serviceId] };
+    expect((await post(body, jobId, { "Content-Type": "text/plain" })).status).toBe(400);
+    expect((await post(body, jobId, { "Sec-Fetch-Site": "cross-site" })).status).toBe(400);
     expect(mocks.createClient).not.toHaveBeenCalled();
     expect(mocks.getProvider).not.toHaveBeenCalled();
   });

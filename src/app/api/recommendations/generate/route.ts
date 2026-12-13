@@ -17,6 +17,10 @@ export async function POST(request: Request) {
       response.headers.set("Cache-Control", recommendationHeaders["Cache-Control"]);
       return response;
     }
+    const mediaType = request.headers.get("Content-Type")?.split(";", 1)[0]?.trim().toLowerCase();
+    if (mediaType !== "application/json" || request.headers.get("Sec-Fetch-Site") === "cross-site") {
+      return recommendationFailure(400, "Send a same-site JSON recommendation request.");
+    }
     const input = DecisionInput.safeParse(await readRecommendationJson(request, 4096).catch(() => null));
     if (!input.success) return recommendationFailure(400, "Select 1 to 10 distinct services.");
     if (!isRecommendationGenerationEnabled()) return recommendationFailure(503, "Recommendation generation is unavailable until job persistence is ready.");
