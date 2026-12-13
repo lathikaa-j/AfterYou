@@ -6,6 +6,8 @@ import { DRAFT_BODY_MAX, DRAFT_SUBJECT_MAX, DraftContent, type RequestDraft } fr
 import { draftActionLabels, prepareRequestDraft } from "@/lib/requests/draft-template";
 import { DraftRequestError, fetchRequestDraft } from "./draft-api";
 import { RequestHandoff } from "./handoff";
+import { loadMonitoring, RequestMonitoringPanel } from "./monitoring-panel";
+import type { Monitoring } from "@/lib/requests/monitoring";
 
 const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
 const field = "w-full rounded-md border border-slate-500 p-2 focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -132,12 +134,16 @@ function Editor({ initial, canSave, canHandoff, simulated }: {
   </>;
 }
 
-export function RequestDraftEditor({ requestId, canSave, canHandoff, simulated }: {
-  requestId: string; canSave: boolean; canHandoff: boolean; simulated: boolean;
+export function RequestDraftEditor({ requestId, canSave, canHandoff, canMonitor, simulated }: {
+  requestId: string; canSave: boolean; canHandoff: boolean; canMonitor: boolean; simulated: boolean;
 }) {
   const [result, setResult] = useState<RequestDraft>();
   const [error, setError] = useState<number>();
   const [revision, setRevision] = useState(0);
+  const [monitoring, setMonitoring] = useState<Monitoring | null>();
+  const prepared = monitoring?.request.status === "PREPARED";
+  const historicalDraft = monitoring === null && !canMonitor;
+  const showDraft = prepared || historicalDraft;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,17 +155,37 @@ export function RequestDraftEditor({ requestId, canSave, canHandoff, simulated }
     return () => controller.abort();
   }, [requestId, revision]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadMonitoring(requestId, simulated, { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setMonitoring(data); })
+      .catch(() => { if (!controller.signal.aborted) setMonitoring(null); });
+    return () => controller.abort();
+  }, [requestId, revision, simulated]);
+
   return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-slate-900 sm:px-8">
     <Link href="/recommendations" className="text-sm underline">Back to recommendations</Link>
     <header className="space-y-2">
       {simulated && <p className="text-sm font-medium">Synthetic demo</p>}
       <h1 className="text-3xl font-semibold">Privacy request draft</h1>
-      {result && <p className="text-sm font-semibold">PREPARED / NOT SENT</p>}
+      {monitoring && <p className="text-sm font-semibold">
+        {prepared ? "PREPARED / NOT SENT" : monitoring?.request.status}
+      </p>}
+      {historicalDraft && result && <p className="text-sm">Current status is unavailable. Showing the approved draft snapshot.</p>}
     </header>
-    {result ? <Editor initial={result} canSave={canSave} canHandoff={canHandoff} simulated={simulated} /> : error ? <div className="space-y-2">
+    {result && <div hidden={!showDraft}>
+      <Editor initial={result} canSave={prepared && canSave} canHandoff={prepared && canHandoff} simulated={simulated} />
+    </div>}
+    {showDraft && !result && (error ? <div className="space-y-2">
       <p role="alert">{error === 404 ? "No approved prepared request was found."
         : error === 401 ? "Sign in to review this draft." : "The draft could not be loaded."}</p>
       {error !== 404 && <button type="button" className={button} onClick={() => { setError(undefined); setRevision(value => value + 1); }}>Retry</button>}
-    </div> : <p role="status">Loading draft…</p>}
+    </div> : <p role="status">Loading draft…</p>)}
+    {monitoring === undefined && <p role="status">Loading request status…</p>}
+    {monitoring === null && canMonitor && <div className="space-y-2">
+      <p role="alert">Request monitoring could not be loaded.</p>
+      <button className={button} type="button" onClick={() => { setMonitoring(undefined); setRevision(value => value + 1); }}>Retry request status</button>
+    </div>}
+    {monitoring && <RequestMonitoringPanel record={monitoring} onChange={setMonitoring} enabled={canMonitor} simulated={simulated} />}
   </main>;
 }

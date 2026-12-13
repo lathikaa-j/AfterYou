@@ -1,5 +1,9 @@
 # Development handoff
 
+## T7 Request Monitoring
+
+The request page now separates handoff from a user-reported submission and previews a deterministic assessment before saving a pasted company response. Draft migration `20261212121300` adds private append-only monitoring records and derives request status without editing the approval snapshot. Hosted writing and verification are pending. See [T7 handoff](request-monitoring.md).
+
 ## T6 Manual Privacy Request Handoff
 
 The prepared request editor now offers manual copying and explicit review of a saved draft before recording handoff preparation. The frozen execution route supports `USER_HANDOFF` and reports the request as prepared and unsent. Draft migration `20261212121200` adds version-bound owner receipts. Hosted authorization and persistence are pending. See [T6 handoff](request-handoff.md).

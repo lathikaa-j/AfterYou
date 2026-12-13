@@ -1,7 +1,8 @@
 import { syntheticServices, syntheticRecommendations } from "../../fixtures/synthetic";
-import { DiscoveryInput, GenerateInput, ImportInput, MockScenarioInput, PolicyInput, PreferencesPatch, ResponseInput } from "@/lib/contracts";
-import type { Evidence as EvidenceItem, Finding as FindingItem, Job, PolicyAnalysis as PolicyItem, Preferences as PreferencesItem, PrivacyRequest, Recommendation, ResponseAnalysis as ResponseItem, Service, Session as SessionItem } from "@/lib/contracts";
+import { DiscoveryInput, GenerateInput, ImportInput, MockScenarioInput, PolicyInput, PreferencesPatch } from "@/lib/contracts";
+import type { Evidence as EvidenceItem, Finding as FindingItem, Job, PolicyAnalysis as PolicyItem, Preferences as PreferencesItem, PrivacyRequest, Recommendation, Service, Session as SessionItem } from "@/lib/contracts";
 import { DraftApproval, type SavedRequestDraft } from "@/lib/requests/draft-contract";
+import type { Monitoring } from "@/lib/requests/monitoring";
 const USER = "00000000-0000-4000-8000-000000000001";
 const now = () => new Date().toISOString();
 export class MockApiError extends Error {
@@ -18,6 +19,8 @@ export class MockState {
   requestApprovals: Partial<Record<string, DraftApproval>> = {};
   requestDrafts: Partial<Record<string, SavedRequestDraft>> = {};
   requestHandoffs: Partial<Record<string, { version: number; key: string }[]>> = {};
+  requestSubmissions: Partial<Record<string, NonNullable<Monitoring["submission"]>>> = {};
+  requestResponses: Partial<Record<string, (NonNullable<Monitoring["latestResponse"]> & { body: string })[]>> = {};
   jobs: Job[] = [];
   preferences: PreferencesItem = { userId: USER, allowExternalAi: false, redactBeforeAi: true, notifyOnResponse: true, protectedServiceIds: [], updatedAt: now() };
   scenario: "normal" | "empty" | "rate-limit" | "ai-failure" | "job-failure" = "normal";
@@ -84,17 +87,6 @@ export class MockState {
     });
     if (approval.success) this.requestApprovals[request.id] = approval.data;
     return { recommendation: rec, requestId: request.id };
-  }
-  analyseResponse(id: string, input: unknown) {
-    this.requireAuth(); this.guardAi(); const parsed = ResponseInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400);
-    const request = this.requests.find(r => r.id === id); if (!request) throw new MockApiError("NOT_FOUND", 404);
-    if (request.status === "PREPARED") throw new MockApiError("CONFLICT", 409);
-    const body = parsed.data.body.toLowerCase(); const classification: ResponseItem["classification"] = body.includes("completed") ? "COMPANY_CONFIRMED" : body.includes("partial") ? "PARTIAL" : body.includes("received") ? "ACKNOWLEDGEMENT" : "UNRESOLVED";
-    request.status = classification === "ACKNOWLEDGEMENT" ? "ACKNOWLEDGED" : classification; if (classification === "COMPANY_CONFIRMED") request.confirmedAt = parsed.data.receivedAt;
-    request.timeline.push({ id: crypto.randomUUID(), at: parsed.data.receivedAt, status: request.status, detail: `Synthetic company response: ${classification}; unverified`, simulated: true });
-    const job = this.makeJob("RESPONSE", [{ kind: "request", id }]);
-    const analysis: ResponseItem = { requestId: id, classification, explanation: "Synthetic interpretation; not independently verified.", evidenceIds: [], job };
-    return { analysis, request };
   }
   updatePreferences(input: unknown) { this.requireAuth(); const parsed = PreferencesPatch.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400); this.preferences = { ...this.preferences, ...parsed.data, updatedAt: now() }; return this.preferences; }
   dashboard() { this.requireAuth(); if (this.scenario === "empty") return { services: 0, recommendationsPending: 0, requestsOpen: 0, requestsCompanyConfirmed: 0 }; return { services: this.services.length, recommendationsPending: this.recommendations.filter(r => r.status === "PROPOSED").length, requestsOpen: this.requests.filter(r => r.status !== "COMPANY_CONFIRMED").length, requestsCompanyConfirmed: this.requests.filter(r => r.status === "COMPANY_CONFIRMED").length }; }

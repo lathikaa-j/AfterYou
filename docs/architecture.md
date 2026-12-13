@@ -53,6 +53,8 @@ T5 reads that snapshot and stores editable draft text separately. Draft saves us
 
 T6 adds manual copying and explicit confirmation of the saved draft revision. Its proposed owner-scoped write records preparation for handoff and keeps the request in PREPARED status. Hosted activation is pending. See [Manual Privacy Request Handoff](request-handoff.md).
 
+T7 derives request status from a distinct user-reported submission and manually imported response records. Owners review the unverified provenance and deterministic analysis on the request page. Hosted writing and verification are pending. See [Request Monitoring](request-monitoring.md).
+
 Environment variable **names only**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GROQ_API_KEY`, `GROQ_REASONING_MODEL`, `GROQ_FAST_MODEL`, `NEXT_PUBLIC_USE_MOCK_API`. Use `.env.example`; keep each `.env.local` private. For local work: Node 20.20.2, `npm ci`, `npm run dev:mock`, then `/mock-smoke`. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; Playwright uses `npm run test:e2e` when browser setup is available. Vercel production runtime is intended to be Node 24.x; see [deployment](deployment.md). Dependency advisories: [dependency security](dependency-security.md).
 
 Both slices use one Supabase database and one Groq API key, with separate user-scoped test data and shared quota. The current mock and contracts are shared integration surfaces; each developer owns UI and backend work for their own slice. See [feature ownership](feature-ownership.md) for exact paths and endpoints.

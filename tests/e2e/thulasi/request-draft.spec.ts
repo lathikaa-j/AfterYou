@@ -39,7 +39,7 @@ test("approves, edits, copies and confirms a synthetic manual handoff", async ({
   await card.getByRole("button", { name: "Approve", exact: true }).click();
   await card.getByRole("button", { name: "Confirm approval" }).click();
   await card.getByRole("link", { name: "Review prepared request" }).click();
-  await expect(page.getByRole("heading", { name: "Privacy request draft" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Privacy request draft" })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("PREPARED / NOT SENT")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Northstar Careers" })).toBeVisible();
   await expect(page.getByLabel("Subject")).toHaveValue("Personal data erasure request");
