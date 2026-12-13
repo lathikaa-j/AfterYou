@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { Id, Finding, routes } from "@/lib/contracts";
+import { Id, Finding, Timestamp, routes } from "@/lib/contracts";
 import { getVerifiedUser, unauthorisedResponse } from "@/lib/server/auth";
 import { listServicesForCurrentUser } from "@/lib/server/discovery/persistence";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
-const analysisRow = z.object({ id: Id, user_id: Id, service_id: Id, policy_url: z.string().url().nullable(), analysed_at: z.string().datetime(), status: z.enum(["SUCCEEDED", "FAILED"]) });
-const findingRow = z.object({ id: Id, user_id: Id, service_id: Id, claim: z.string(), classification: Finding.shape.classification, source: z.string(), explanation: z.string(), limitations: z.string(), observed_at: z.string().datetime().nullable(), analysed_at: z.string().datetime() });
+const analysisRow = z.object({ id: Id, user_id: Id, service_id: Id, policy_url: z.string().url().nullable(), analysed_at: Timestamp, status: z.enum(["SUCCEEDED", "FAILED"]) });
+const findingRow = z.object({ id: Id, user_id: Id, service_id: Id, claim: z.string(), classification: Finding.shape.classification, source: z.string(), explanation: z.string(), limitations: z.string(), observed_at: Timestamp.nullable(), analysed_at: Timestamp });
 const evidenceRow = z.object({ user_id: Id, finding_id: Id, evidence_id: Id });
 const fail = (code: "VALIDATION" | "NOT_FOUND" | "INTERNAL", message: string, status: number) => Response.json({ data: null, error: { code, message }, meta: { requestId: crypto.randomUUID(), simulated: false } }, { status, headers: { "Cache-Control": "private, no-store" } });
 

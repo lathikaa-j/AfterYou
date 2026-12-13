@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { listPolicyCitations } from "@/lib/server/policy/repository";
+import { getLatestPolicySnapshot, listPolicyCitations } from "@/lib/server/policy/repository";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
 const mocks = vi.hoisted(() => ({ client: vi.fn(), from: vi.fn() }));
@@ -25,6 +25,23 @@ function setup(links: unknown[], passages: unknown[]) {
 }
 
 describe("durable policy citation mapping", () => {
+  it("accepts offset timestamps returned by PostgREST after persistence", async () => {
+    const serviceId = crypto.randomUUID();
+    const analysedAt = "2026-12-13T08:30:00.123456+00:00";
+    const row = { id: analysisId, user_id: owner, service_id: serviceId, policy_url: passage.source_url,
+      analysed_at: analysedAt, retrieved_at: analysedAt, document_fingerprint: "a".repeat(64), incomplete_coverage: false };
+    const query = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: row, error: null }) };
+    query.select.mockReturnValue(query);
+    query.eq.mockReturnValue(query);
+    query.order.mockReturnValue(query);
+    query.limit.mockReturnValue(query);
+    mocks.from.mockReturnValue(query);
+    mocks.client.mockResolvedValue({ from: mocks.from });
+
+    await expect(getLatestPolicySnapshot(await createSupabaseServerClient(), owner, serviceId)).resolves.toEqual(row);
+  });
+
   it("retrieves exact quotes and supporting full passages for one owner and analysis", async () => {
     setup([link], [passage]);
     const result = await listPolicyCitations(await createSupabaseServerClient(), owner, analysisId);
