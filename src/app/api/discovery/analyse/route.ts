@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     if (parsed.data.evidenceIds.some(id => !owned.some(item => item.id === id))) return failure("NOT_FOUND", "Evidence was not found", 404);
     selected = owned.filter(item => parsed.data.evidenceIds.includes(item.id));
   } catch { return failure("INTERNAL", "Evidence could not be loaded", 503); }
-  if (!isProductionDiscoveryReady()) return failure("INTERNAL", "Discovery analysis is temporarily unavailable", 503);
+  if (!isProductionDiscoveryReady(user.id)) return failure("INTERNAL", "Discovery analysis is temporarily unavailable", 503);
   try {
     const job = await executeDiscoveryJob(await createSupabaseServerClient(), user.id, selected, request.signal);
     return NextResponse.json(routes.discovery.response.parse({ data: { job }, error: null,

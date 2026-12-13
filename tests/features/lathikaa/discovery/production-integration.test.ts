@@ -40,7 +40,7 @@ describe("guarded Discovery integration", () => {
     mocks.auth.mockResolvedValue({ id: owner });
     mocks.evidence.mockResolvedValue([record]);
     expect((await post([id])).status).toBe(503);
-    expect(isProductionDiscoveryReady()).toBe(false);
+    expect(isProductionDiscoveryReady(owner)).toBe(false);
     expect(mocks.execute).not.toHaveBeenCalled();
   });
 });

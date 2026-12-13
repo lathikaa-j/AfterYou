@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     normalized = ImportInput.parse({ sourceType: parsed.data.sourceType, items: parsed.data.items.map(normalizeImportItem) });
   } catch { return failure("VALIDATION", "Invalid import data", 400); }
   if (!isSafeImport(normalized)) return failure("VALIDATION", "Unsupported evidence summary", 400);
-  if (!isProductionEvidenceImportReady()) return failure("INTERNAL", "Evidence import is temporarily unavailable", 503);
+  if (!isProductionEvidenceImportReady(user.id)) return failure("INTERNAL", "Evidence import is temporarily unavailable", 503);
   try {
     const { result } = await importOwnedEvidence(await createSupabaseServerClient(), user.id, normalized, request.signal);
     return NextResponse.json(routes.import.response.parse({ data: result, error: null,

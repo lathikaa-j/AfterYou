@@ -38,7 +38,7 @@ describe("production import identity and readiness", () => {
     expect((await post({ sourceType: "BROWSER", items: [{ ...first, observedAt: "invalid" }] })).status).toBe(400);
     expect((await post({ sourceType: "BROWSER", items: [{ ...first, excerpt: "https://example.test/private?token=secret" }] })).status).toBe(400);
     expect((await post(input)).status).toBe(503);
-    expect(isProductionEvidenceImportReady()).toBe(false);
+    expect(isProductionEvidenceImportReady(owner)).toBe(false);
     expect(mocks.persist).not.toHaveBeenCalled();
   });
 });
