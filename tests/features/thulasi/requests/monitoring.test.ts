@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.auth.mockResolvedValue({ id: owner });
   mocks.client.mockResolvedValue({ rpc: mocks.rpc });
+  vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "a".repeat(64));
   vi.stubEnv("AFTERYOU_ENABLE_REQUEST_MONITORING", "true");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -92,7 +93,11 @@ describe("monitoring HTTP boundaries", () => {
     expect(MonitoringResponse.parse(await before.json()).data.request.status).toBe("PREPARED");
     const result = await post(declare, data);
     expect(MonitoringResponse.parse(await result.json()).data.submission).toEqual(submission);
-    expect(mocks.rpc).toHaveBeenLastCalledWith("declare_my_request_submission", { p_id: id, p_confirmed: true, p_submitted_at: at });
+    const [rpc, proof] = mocks.rpc.mock.lastCall!;
+    expect(rpc).toBe("mutate_my_request_with_proof");
+    expect(JSON.parse(proof.p_payload)).toMatchObject({
+      operation: "declare-submission", owner, id, confirmed: true, submittedAt: at,
+    });
   });
 
   it("accepts a PostgreSQL ambiguous receipt without Unicode case folding an ASCII allowlist", async () => {
@@ -119,7 +124,11 @@ describe("monitoring HTTP boundaries", () => {
     const reply = await post(respond, { receivedAt: at, body });
     expect(reply.status).toBe(202);
     expect(routes.response.response.parse(await reply.json()).data.analysis).toMatchObject({ classification: "ACKNOWLEDGEMENT", job: null, evidenceIds: [] });
-    expect(mocks.rpc).toHaveBeenLastCalledWith("import_my_request_response", { p_id: id, p_received_at: at, p_body: body });
+    const [rpc, proof] = mocks.rpc.mock.lastCall!;
+    expect(rpc).toBe("mutate_my_request_with_proof");
+    expect(JSON.parse(proof.p_payload)).toMatchObject({
+      operation: "import-response", owner, id, receivedAt: at, body,
+    });
     mocks.rpc.mockResolvedValueOnce({ data: { ...result, assessment: { outcome: "CLAIMED_COMPLETION", excerpt: "private content" } } });
     expect((await post(respond, { receivedAt: at, body })).status).toBe(503);
     for (const [code, status] of [["PT404", 404], ["PT409", 409], ["22023", 400], ["42501", 503]]) {

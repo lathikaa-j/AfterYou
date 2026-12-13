@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.auth.mockResolvedValue({ id: owner });
   mocks.client.mockResolvedValue({ rpc: mocks.rpc });
+  vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "a".repeat(64));
   vi.stubEnv("AFTERYOU_ENABLE_REQUEST_DRAFT_WRITES", "true");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -78,8 +79,10 @@ describe("owner-scoped draft API", () => {
     const first = RequestDraftResponse.parse(await (await save({ ...plain, expectedVersion: 0 })).json()).data;
     expect(first).toEqual({ approval, draft: result.draft });
     expect(RequestDraftResponse.parse(await (await save({ ...plain, expectedVersion: 0 })).json()).data).toEqual(first);
-    expect(mocks.rpc).toHaveBeenNthCalledWith(1, "save_my_request_draft", {
-      p_id: requestId, p_expected_version: 0, p_subject: plain.subject, p_body: plain.body,
+    const [rpc, proof] = mocks.rpc.mock.calls[0];
+    expect(rpc).toBe("mutate_my_request_with_proof");
+    expect(JSON.parse(proof.p_payload)).toMatchObject({
+      operation: "save-draft", owner, id: requestId, expectedVersion: 0, subject: plain.subject, body: plain.body,
     });
     for (const [code, status] of [["PT404", 404], ["PT409", 409], ["42501", 503], ["55P03", 503]]) {
       mocks.rpc.mockResolvedValueOnce({ error: { code, message: "private response" } });

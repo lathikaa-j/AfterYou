@@ -4,6 +4,7 @@ import { HandoffInput, isHandoffReceipt, readHandoffVersion } from "@/lib/reques
 import { getVerifiedUser, unauthorisedResponse } from "@/lib/server/auth";
 import { readBoundedJson } from "@/lib/server/http/read-json";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
+import { requireRequestWriteProof } from "@/lib/server/requests/write-proof";
 
 const headers = { "Cache-Control": "private, no-store" };
 const meta = () => ({ requestId: crypto.randomUUID(), simulated: false });
@@ -45,9 +46,8 @@ export async function recordRequestHandoff(request: Request, id: string) {
     const requestId = id.toLowerCase();
     const { idempotencyKey } = input.data;
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.rpc("record_my_request_handoff", {
-      p_id: requestId, p_draft_version: draftVersion, p_key: idempotencyKey,
-    });
+    const proof = requireRequestWriteProof(user.id, { operation: "handoff", id: requestId, draftVersion, idempotencyKey });
+    const { data, error } = await client.rpc("mutate_my_request_with_proof", proof);
     if (error?.code === "PT403") return failure(403);
     if (error?.code === "PT404") return failure(404);
     if (error?.code === "PT409") return failure(409);

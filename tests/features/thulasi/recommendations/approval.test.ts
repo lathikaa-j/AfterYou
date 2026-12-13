@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.auth.mockResolvedValue({ id: owner });
   mocks.client.mockResolvedValue({ rpc: mocks.rpc });
+  vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "a".repeat(64));
   vi.stubEnv("AFTERYOU_ENABLE_RECOMMENDATION_DECISIONS", "true");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -64,12 +65,17 @@ describe("production recommendation decisions", () => {
     expect(body.data).not.toHaveProperty("owner");
     expect(routes.approve.response.parse(body).data).toEqual(routes.approve.response.parse(await repeat.json()).data);
     expect(body.data.requestId).toBe(requestId);
-    expect(mocks.rpc).toHaveBeenNthCalledWith(1, "decide_my_recommendation", {
-      p_id: id, p_decision: "APPROVED", p_reason: "Reviewed",
+    const [approveRpc, approveProof] = mocks.rpc.mock.calls[0];
+    expect(approveRpc).toBe("mutate_my_request_with_proof");
+    expect(JSON.parse(approveProof.p_payload)).toMatchObject({
+      operation: "decide", scope: "afteryou.request_writes.v1", owner, id, decision: "APPROVED", reason: "Reviewed",
     });
+    expect(approveProof.p_signature).toMatch(/^[a-f0-9]{64}$/);
     expect(routes.reject.response.parse(await (await post(reject)).json()).data.requestId).toBeNull();
-    expect(mocks.rpc).toHaveBeenNthCalledWith(3, "decide_my_recommendation", {
-      p_id: id, p_decision: "REJECTED", p_reason: null,
+    const [rejectRpc, rejectProof] = mocks.rpc.mock.calls[2];
+    expect(rejectRpc).toBe("mutate_my_request_with_proof");
+    expect(JSON.parse(rejectProof.p_payload)).toMatchObject({
+      operation: "decide", scope: "afteryou.request_writes.v1", owner, id, decision: "REJECTED", reason: null,
     });
   });
 

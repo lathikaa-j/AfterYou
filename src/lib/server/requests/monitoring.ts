@@ -6,6 +6,7 @@ import {
 import { getVerifiedUser, unauthorisedResponse } from "@/lib/server/auth";
 import { readBoundedJson } from "@/lib/server/http/read-json";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
+import { requireRequestWriteProof } from "@/lib/server/requests/write-proof";
 
 const headers = { "Cache-Control": "private, no-store" };
 const meta = () => ({ requestId: crypto.randomUUID(), simulated: false });
@@ -48,16 +49,14 @@ export async function serveRequestMonitoring(request: Request, id: string, opera
       if (operation === "submit") {
         const input = SubmissionInput.safeParse(body);
         if (!input.success) return failure(400);
-        result = await client.rpc("declare_my_request_submission", {
-          p_id: requestId, p_confirmed: input.data.confirmed, p_submitted_at: input.data.submittedAt,
-        });
+        result = await client.rpc("mutate_my_request_with_proof",
+          requireRequestWriteProof(user.id, { operation: "declare-submission", id: requestId, ...input.data }));
       } else {
         const input = CompanyResponseInput.safeParse(body);
         if (!input.success) return failure(400);
         responseBody = input.data.body;
-        result = await client.rpc("import_my_request_response", {
-          p_id: requestId, p_received_at: input.data.receivedAt, p_body: input.data.body,
-        });
+        result = await client.rpc("mutate_my_request_with_proof",
+          requireRequestWriteProof(user.id, { operation: "import-response", id: requestId, ...input.data }));
       }
     }
     const { data, error } = result;

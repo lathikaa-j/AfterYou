@@ -2,6 +2,7 @@ import "server-only";
 import { DecisionInput, DecisionResult, Id, routes } from "@/lib/contracts";
 import { getVerifiedUser, unauthorisedResponse } from "@/lib/server/auth";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
+import { requireRequestWriteProof } from "@/lib/server/requests/write-proof";
 import { areRecommendationDecisionsEnabled } from "./config";
 import { readRecommendationJson, recommendationFailure, recommendationHeaders, recommendationMeta } from "./http";
 
@@ -34,9 +35,10 @@ export async function decideRecommendation(
     const recommendationId = id.toLowerCase();
     const status = action === "approve" ? "APPROVED" : "REJECTED";
     const client = await createSupabaseServerClient();
-    const { data, error } = await client.rpc("decide_my_recommendation", {
-      p_id: recommendationId, p_decision: status, p_reason: input.data.reason ?? null,
+    const proof = requireRequestWriteProof(user.id, {
+      operation: "decide", id: recommendationId, decision: status, reason: input.data.reason ?? null,
     });
+    const { data, error } = await client.rpc("mutate_my_request_with_proof", proof);
     if (error?.code === "PT404") return recommendationFailure(404, "Recommendation not found.");
     if (error?.code === "PT409") return recommendationFailure(409, "This decision cannot be recorded. Refresh the recommendation to check its status.");
     if (error) return unavailable();

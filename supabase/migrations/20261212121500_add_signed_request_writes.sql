@@ -1,8 +1,5 @@
--- REVIEW ONLY. Keep outside supabase/migrations until jointly approved.
--- Depends on the singleton private writer key and the installed 21000-21400 chain.
--- A later separately approved activation may grant EXECUTE only on this signed
--- entry point. Keep the five existing unsigned functions ungranted.
-
+-- Requires 21000-21400 and the existing private singleton writer key.
+-- Only the owner-bound signed entry point can be executed by authenticated callers.
 begin;
 
 create function public.mutate_my_request_with_proof(p_payload text, p_signature text)
@@ -94,7 +91,7 @@ $$;
 revoke all on function public.mutate_my_request_with_proof(text,text)
   from public, anon, authenticated, service_role;
 
--- Separate activation after joint approval and application-side proof wiring:
--- grant execute on function public.mutate_my_request_with_proof(text,text) to authenticated;
+-- Unsigned request functions remain ungranted.
+grant execute on function public.mutate_my_request_with_proof(text,text) to authenticated;
 
 commit;

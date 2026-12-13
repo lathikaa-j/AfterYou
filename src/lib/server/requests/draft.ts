@@ -4,6 +4,7 @@ import { RequestDraft, RequestDraftResponse, SaveRequestDraft } from "@/lib/requ
 import { getVerifiedUser, unauthorisedResponse } from "@/lib/server/auth";
 import { readBoundedJson } from "@/lib/server/http/read-json";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
+import { requireRequestWriteProof } from "@/lib/server/requests/write-proof";
 
 const headers = { "Cache-Control": "private, no-store" };
 const meta = () => ({ requestId: crypto.randomUUID(), simulated: false });
@@ -43,9 +44,8 @@ export async function serveRequestDraft(request: Request, id: string, edit = fal
     }
     const client = await createSupabaseServerClient();
     const { data, error } = input
-      ? await client.rpc("save_my_request_draft", {
-        p_id: requestId, p_expected_version: input.expectedVersion, p_subject: input.subject, p_body: input.body,
-      })
+      ? await client.rpc("mutate_my_request_with_proof",
+        requireRequestWriteProof(user.id, { operation: "save-draft", id: requestId, ...input }))
       : await client.rpc("read_my_request_draft", { p_id: requestId });
     if (error?.code === "PT404") return failure(404);
     if (error?.code === "PT409") return failure(409);

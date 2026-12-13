@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.auth.mockResolvedValue({ id: owner });
   mocks.client.mockResolvedValue({ rpc: mocks.rpc });
+  vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "a".repeat(64));
   vi.stubEnv("AFTERYOU_ENABLE_REQUEST_HANDOFF", "true");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -38,6 +39,10 @@ describe("manual handoff API", () => {
     mocks.auth.mockResolvedValueOnce(null);
     expect((await send()).status).toBe(401);
     vi.stubEnv("AFTERYOU_ENABLE_REQUEST_HANDOFF", "");
+    expect((await send()).status).toBe(503);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    vi.stubEnv("AFTERYOU_ENABLE_REQUEST_HANDOFF", "true");
+    vi.stubEnv("AFTERYOU_JOB_WRITER_KEY", "");
     expect((await send()).status).toBe(503);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
@@ -66,8 +71,11 @@ describe("manual handoff API", () => {
     const raw = await response.json();
     expect(raw.data).not.toHaveProperty("owner");
     expect(routes.execute.response.parse(raw).data).toMatchObject({ status: "PREPARED", submittedAt: null });
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("record_my_request_handoff", {
-      p_id: id, p_draft_version: 2, p_key: input.idempotencyKey,
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    const [rpc, proof] = mocks.rpc.mock.calls[0];
+    expect(rpc).toBe("mutate_my_request_with_proof");
+    expect(JSON.parse(proof.p_payload)).toMatchObject({
+      operation: "handoff", owner, id, draftVersion: 2, idempotencyKey: input.idempotencyKey,
     });
     for (const invalid of [{ ...receipt, owner: foreign }, { ...receipt, id: foreign },
       { ...receipt, submittedAt: at }, { ...receipt, timeline: [] },
