@@ -1,4 +1,4 @@
--- DRAFT ONLY. No migration version reserved or hosted application authorized.
+-- DRAFT ONLY. 20261212120900 is reserved, not approved for hosted application.
 -- Requires existing policy_analyses, privacy_findings, services, evidence_items,
 -- service_evidence, agent_jobs, and afteryou_jobs_private.writer_key.
 begin;
@@ -68,11 +68,11 @@ revoke all on afteryou_jobs_private.policy_runs from public,anon,authenticated,s
 create function public.mutate_my_policy_job(p_payload text,p_signature text)
 returns jsonb language plpgsql security definer set search_path = '' set lock_timeout = '1500ms' as $$
 declare
-  caller uuid := auth.uid(); cmd jsonb; action text; job_id uuid; claim_id uuid;
+  caller uuid := auth.uid(); cmd jsonb; action text; v_job_id uuid; v_claim_id uuid;
   job public.agent_jobs; run afteryou_jobs_private.policy_runs;
-  claimed boolean := false; item jsonb; citation jsonb; analysis_id uuid;
-  finding_id uuid; doc jsonb; passage jsonb; seen_ids text[] := '{}';
-  source_url text; passage_id text; quote text; failure_code text;
+  claimed boolean := false; item jsonb; citation jsonb; v_analysis_id uuid;
+  v_finding_id uuid; doc jsonb; passage jsonb; seen_ids text[] := '{}';
+  source_url text; v_passage_id text; quote text; failure_code text;
 begin
   if caller is null or (auth.jwt() ->> 'role') is distinct from 'authenticated'
     or p_payload is null or octet_length(p_payload)>2100000
@@ -103,8 +103,8 @@ begin
       case action when 'claim' then 'bucket' else 'operation' end] <> '{}'::jsonb then
     raise exception using errcode='22023',message='Invalid Policy command';
   end if;
-  job_id := (cmd ->> 'jobId')::uuid; claim_id := (cmd ->> 'claimId')::uuid;
-  if job_id is null or claim_id is null then raise exception using errcode='22023',message='Invalid Policy identity'; end if;
+  v_job_id := (cmd ->> 'jobId')::uuid; v_claim_id := (cmd ->> 'claimId')::uuid;
+  if v_job_id is null or v_claim_id is null then raise exception using errcode='22023',message='Invalid Policy identity'; end if;
   if action='claim' then
     if (cmd ->> 'policyUrl') !~ '^https?://[^/?#:]+/'
       or (cmd ->> 'host') !~ '^([a-z0-9-]+\.)+[a-z]{2,}$'
@@ -123,18 +123,18 @@ begin
           and e.excerpt='Browser visit to '||e.source_label||'. Account status unknown.') then
       raise exception using errcode='P0002',message='Policy service association not found';
     end if;
-    insert into public.agent_jobs(user_id,id,type) values(caller,job_id,'POLICY')
-      on conflict(user_id,id) do nothing returning * into job;
+    insert into public.agent_jobs(user_id,id,type) values(caller,v_job_id,'POLICY')
+      on conflict on constraint agent_jobs_pkey do nothing returning * into job;
     claimed := found;
   end if;
-  select * into job from public.agent_jobs where user_id=caller and id=job_id for update;
+  select * into job from public.agent_jobs as j where j.user_id=caller and j.id=v_job_id for update;
   if job.id is null then raise exception using errcode='P0002',message='Policy job not found'; end if;
-  select * into run from afteryou_jobs_private.policy_runs where user_id=caller and job_id=job_id;
+  select * into run from afteryou_jobs_private.policy_runs as r where r.user_id=caller and r.job_id=v_job_id;
   if action='claim' and claimed then
     insert into afteryou_jobs_private.policy_runs(user_id,job_id,claim_id,service_id,policy_url,host,evidence_id,freshness_bucket)
-      values(caller,job_id,claim_id,(cmd ->> 'serviceId')::uuid,cmd ->> 'policyUrl',cmd ->> 'host',(cmd ->> 'evidenceId')::uuid,(cmd ->> 'bucket')::bigint);
+      values(caller,v_job_id,v_claim_id,(cmd ->> 'serviceId')::uuid,cmd ->> 'policyUrl',cmd ->> 'host',(cmd ->> 'evidenceId')::uuid,(cmd ->> 'bucket')::bigint);
     update public.agent_jobs set status='RUNNING',updated_at=clock_timestamp()
-      where user_id=caller and id=job_id returning * into job;
+      where user_id=caller and id=v_job_id returning * into job;
     return jsonb_build_object('job',to_jsonb(job),'claimed',true);
   end if;
   if job.type <> 'POLICY' or run.job_id is null then raise exception using errcode='23514',message='Policy job binding conflict'; end if;
@@ -146,7 +146,7 @@ begin
     end if;
     return jsonb_build_object('job',to_jsonb(job),'claimed',false);
   end if;
-  if job.status <> 'RUNNING' or run.claim_id <> claim_id then
+  if job.status <> 'RUNNING' or run.claim_id <> v_claim_id then
     raise exception using errcode='23514',message='Policy claim inactive';
   end if;
   if action='fail' then
@@ -155,7 +155,7 @@ begin
       raise exception using errcode='22023',message='Invalid failure code';
     end if;
     update public.agent_jobs set status='FAILED',error_code=failure_code,updated_at=clock_timestamp()
-      where user_id=caller and id=job_id returning * into job;
+      where user_id=caller and id=v_job_id returning * into job;
     return jsonb_build_object('job',to_jsonb(job),'claimed',false);
   end if;
   doc := cmd -> 'document';
@@ -177,7 +177,7 @@ begin
       document_fingerprint,document_title,effective_date,incomplete_coverage)
     values(caller,run.service_id,doc ->> 'url',clock_timestamp(),'SUCCEEDED',(doc ->> 'retrievedAt')::timestamptz,
       doc ->> 'fingerprint',doc ->> 'title',doc ->> 'effectiveDate',(doc ->> 'incompleteCoverage')::boolean)
-    returning id into analysis_id;
+    returning id into v_analysis_id;
   for passage in select value from jsonb_array_elements(doc -> 'passages') as p(value) loop
     if jsonb_typeof(passage) is distinct from 'object'
       or passage - array['id','heading','text','url'] <> '{}'::jsonb
@@ -187,7 +187,7 @@ begin
     end if;
     seen_ids := array_append(seen_ids,passage ->> 'id');
     insert into public.policy_passages(user_id,analysis_id,id,heading,body,source_url)
-      values(caller,analysis_id,passage ->> 'id',passage ->> 'heading',passage ->> 'text',passage ->> 'url');
+      values(caller,v_analysis_id,passage ->> 'id',passage ->> 'heading',passage ->> 'text',passage ->> 'url');
   end loop;
   for item in select value from jsonb_array_elements(cmd -> 'findings') as f(value) loop
     if jsonb_typeof(item) is distinct from 'object'
@@ -199,23 +199,23 @@ begin
       raise exception using errcode='22023',message='Invalid Policy finding';
     end if;
     source_url := item ->> 'source';
-    passage_id := split_part(source_url,'#',2);
+    v_passage_id := split_part(source_url,'#',2);
     quote := item ->> 'claim';
-    if source_url is distinct from (doc ->> 'url')||'#'||passage_id
-      or not exists (select 1 from public.policy_passages p where p.user_id=caller and p.analysis_id=analysis_id
-        and p.id=passage_id and strpos(p.body,quote)>0) then
+    if source_url is distinct from (doc ->> 'url')||'#'||v_passage_id
+      or not exists (select 1 from public.policy_passages p where p.user_id=caller and p.analysis_id=v_analysis_id
+        and p.id=v_passage_id and strpos(p.body,quote)>0) then
       raise exception using errcode='23514',message='Policy citation not grounded';
     end if;
     insert into public.privacy_findings(user_id,policy_analysis_id,service_id,claim,classification,source,
       explanation,limitations,observed_at,analysed_at)
-      values(caller,analysis_id,run.service_id,quote,'DECLARED',source_url,item ->> 'explanation',
-        item ->> 'limitations',null,clock_timestamp()) returning id into finding_id;
+      values(caller,v_analysis_id,run.service_id,quote,'DECLARED',source_url,item ->> 'explanation',
+        item ->> 'limitations',null,clock_timestamp()) returning id into v_finding_id;
     insert into public.policy_finding_passages(user_id,analysis_id,finding_id,passage_id,exact_quote)
-      values(caller,analysis_id,finding_id,passage_id,quote);
+      values(caller,v_analysis_id,v_finding_id,v_passage_id,quote);
   end loop;
   update public.agent_jobs set status='SUCCEEDED',progress=100,
     result_refs=jsonb_build_array(jsonb_build_object('kind','policy','id',run.service_id)),updated_at=clock_timestamp()
-    where user_id=caller and id=job_id returning * into job;
+    where user_id=caller and id=v_job_id returning * into job;
   return jsonb_build_object('job',to_jsonb(job),'claimed',false);
 end;
 $$;

@@ -5,6 +5,7 @@ do $$
 declare
   owner_a uuid; owner_b uuid; signing_key bytea; v_service_id uuid; evidence_id uuid;
   job_id uuid := gen_random_uuid(); claim_id uuid := gen_random_uuid();
+  failed_job_id uuid := gen_random_uuid(); failed_claim_id uuid := gen_random_uuid();
   payload text; proof text; result jsonb; finished jsonb; v_analysis_id uuid; v_finding_id uuid;
   document jsonb; finding jsonb; passage jsonb;
 begin
@@ -134,6 +135,28 @@ begin
     raise exception 'Repeated completion accepted';
   exception when check_violation then null;
   end;
+  payload := jsonb_build_object('operation','claim','jobId',failed_job_id,'claimId',failed_claim_id,
+    'serviceId',v_service_id,'policyUrl','https://example.com/privacy','host','example.com',
+    'evidenceId',evidence_id,'bucket',floor(extract(epoch from clock_timestamp())/86400)::bigint,
+    'scope','afteryou.policy_jobs.v1','owner',owner_a,
+    'expires',floor(extract(epoch from clock_timestamp()))::bigint+30)::text;
+  proof := encode(extensions.hmac(convert_to(payload,'UTF8'),signing_key,'sha256'),'hex');
+  if public.mutate_my_policy_job(payload,proof) ->> 'claimed' <> 'true' then
+    raise exception 'Failure-path policy claim failed';
+  end if;
+  payload := ((payload::jsonb - array['serviceId','policyUrl','host','evidenceId','bucket'])
+    || jsonb_build_object('operation','fail','errorCode','AI_UNAVAILABLE'))::text;
+  proof := encode(extensions.hmac(convert_to(payload,'UTF8'),signing_key,'sha256'),'hex');
+  if public.mutate_my_policy_job(payload,proof) -> 'job' ->> 'status' <> 'FAILED' then
+    raise exception 'Policy failure transition failed';
+  end if;
+  payload := ((payload::jsonb - 'errorCode') || jsonb_build_object('operation','claim',
+    'serviceId',v_service_id,'policyUrl','https://example.com/privacy','host','example.com',
+    'evidenceId',evidence_id,'bucket',floor(extract(epoch from clock_timestamp())/86400)::bigint))::text;
+  proof := encode(extensions.hmac(convert_to(payload,'UTF8'),signing_key,'sha256'),'hex');
+  if public.mutate_my_policy_job(payload,proof) -> 'job' ->> 'status' <> 'FAILED' then
+    raise exception 'Failed policy claim replay changed status';
+  end if;
 end;
 $$;
 rollback;
