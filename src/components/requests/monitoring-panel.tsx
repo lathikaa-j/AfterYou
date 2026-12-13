@@ -132,6 +132,14 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
       <p>{outcome.explanation} {RESPONSE_LIMITATION}</p>
       <p>{outcome.next}</p>
     </div>}
+    <div className="space-y-2 border-t border-slate-300 pt-3">
+      <h3 className="font-semibold">Recorded activity</h3>
+      <ol className="list-decimal space-y-1 pl-5">
+        {request.timeline.map(event => <li key={event.id}>
+          <time dateTime={event.at}>{event.at}</time> · {event.detail}
+        </li>)}
+      </ol>
+    </div>
     {submission && enabled && <form aria-label="Import company response" className="space-y-2" onSubmit={review}>
       <p>Paste the response as plain text. Remove any personal details that are unnecessary for your review.</p>
       <label className="block">

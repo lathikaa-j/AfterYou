@@ -1,5 +1,9 @@
 # Development handoff
 
+## T8 Privacy Request Tracker
+
+The request tracker, frozen list and detail APIs, and shared dashboard count adapter use a common owner-scoped lifecycle projection in draft migration `20261212121400`. The L7 aggregate can consume both exact counts from one read call. Hosted verification and joint approval of open-request semantics remain pending. See [T8 handoff](request-tracker.md).
+
 ## T7 Request Monitoring
 
 The request page now separates handoff from a user-reported submission and previews a deterministic assessment before saving a pasted company response. Draft migration `20261212121300` adds private append-only monitoring records and derives request status without editing the approval snapshot. Hosted writing and verification are pending. See [T7 handoff](request-monitoring.md).

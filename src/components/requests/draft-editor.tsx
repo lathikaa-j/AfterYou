@@ -164,7 +164,7 @@ export function RequestDraftEditor({ requestId, canSave, canHandoff, canMonitor,
   }, [requestId, revision, simulated]);
 
   return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-slate-900 sm:px-8">
-    <Link href="/recommendations" className="text-sm underline">Back to recommendations</Link>
+    <Link href="/requests" className="text-sm underline">Back to request tracker</Link>
     <header className="space-y-2">
       {simulated && <p className="text-sm font-medium">Synthetic demo</p>}
       <h1 className="text-3xl font-semibold">Privacy request draft</h1>

@@ -66,4 +66,18 @@ test("records separate submission and reviews acknowledgements and ambiguous res
   await expect(monitor.getByText(/source and outcome are user-declared/i)).toBeVisible();
   expect(writes).toHaveLength(3);
   expect(unexpected).toEqual([]);
+
+  await page.getByRole("link", { name: "Back to request tracker" }).click();
+  await expect(page.getByRole("heading", { name: "Privacy request tracker" })).toBeVisible({ timeout: 15000 });
+  const tracked = page.getByRole("article").filter({ hasText: "Northstar Careers" });
+  await expect(tracked).toContainText("Unresolved");
+  await expect(tracked).toContainText("Submission USER-REPORTED / UNVERIFIED");
+  await page.getByLabel("Status").selectOption("COMPANY_CONFIRMED");
+  await expect(page.getByText("No requests match this status.")).toBeVisible();
+  await page.getByLabel("Status").selectOption("UNRESOLVED");
+  await tracked.getByRole("link", { name: "View request and activity" }).click();
+  await expect(page.getByRole("heading", { name: "Recorded activity" })).toBeVisible();
+  await expect(page.getByText(/User reported submitting this request independently/)).toBeVisible();
+  expect(writes).toHaveLength(3);
+  expect(unexpected).toEqual([]);
 });
