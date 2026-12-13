@@ -14,8 +14,8 @@ export function SurfaceCard({ children, className = "", ...props }: HTMLAttribut
 }
 
 export function MetricCard({ label, value, href, synthetic = false }: { label: string; value: number | "Unavailable"; href?: string; synthetic?: boolean }) {
-  const content = <>{synthetic && <span className="ay-demo-label">Synthetic</span>}<h2 className="mt-4 text-sm font-medium text-ay-muted">{label}</h2><p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p></>;
-  const className = "block rounded-[20px] border border-ay-border bg-white p-5 no-underline text-ay-ink shadow-ay-card";
+  const content = <>{synthetic && <span className="ay-demo-label">Synthetic</span>}<h2 className="ay-metric-label mt-4">{label}</h2><p className="ay-metric-value mt-3">{value}</p></>;
+  const className = "ay-metric-card block min-w-0 rounded-[20px] border border-ay-border bg-white p-5 no-underline text-ay-ink shadow-ay-card";
   return href ? <Link className={className} href={href}>{content}</Link> : <div className={className}>{content}</div>;
 }
 

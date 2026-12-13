@@ -8,6 +8,7 @@ import { MockDashboard } from "@/components/dashboard/mock-dashboard";
 import { RelationshipChart } from "@/components/dashboard/relationship-chart";
 import { listRecentDashboardActivity } from "@/lib/server/dashboard/activity";
 import { LogoutButton } from "@/components/logout-button";
+import { MetricCard } from "@/components/ui/afteryou";
 
 export default async function AppHome() {
   if (isMockApiEnabled()) return <MockDashboard />;
@@ -25,8 +26,8 @@ export default async function AppHome() {
   ];
   return <main className="mx-auto max-w-5xl space-y-8 p-4 sm:p-6">
     <header className="ay-masthead flex flex-wrap items-center justify-between gap-3"><div><p className="ay-eyebrow">Your workspace</p><h1>Privacy dashboard</h1><p>Review what your evidence currently supports.</p></div><LogoutButton /></header>
-    <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{cards.map(card =>
-      <Link key={card.label} href={card.href} className="rounded-[20px] border border-ay-border bg-white p-5 no-underline shadow-ay-card focus-visible:outline-2"><h2 className="text-sm text-ay-muted">{card.label}</h2><p className="mt-5 text-3xl font-semibold text-ay-ink">{card.value}</p></Link>)}</section>
+    <section aria-label="Summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{cards.map(card =>
+      <MetricCard key={card.label} label={card.label} value={card.value} href={card.href} />)}</section>
     <section><h2 className="text-xl font-semibold">Service relationships</h2><p>Based on discovered services; unknown relationships remain unconfirmed.</p>
       <RelationshipChart rows={summary.relationships} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">{summary.relationships.map(row => <li key={row.label} className="rounded border p-3">{row.label}: {row.count}</li>)}</ul>

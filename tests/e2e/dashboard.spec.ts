@@ -19,3 +19,24 @@ test("synthetic dashboard follows evidence and discovery", async ({ page }) => {
   const after = Number(await page.getByText("Discovered services").locator("..").locator("p").textContent());
   expect(after).toBeGreaterThanOrEqual(before);
 });
+
+test("dashboard metric cards fit requested desktop and mobile widths", async ({ page }) => {
+  await page.goto("/mock-smoke");
+  await expect(page.getByRole("status")).toContainText("synthetic services");
+  for (const width of [1440, 1280, 1024, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/app");
+    const cards = page.locator(".ay-metric-card");
+    await expect(cards).toHaveCount(4);
+    await expect(cards.first().locator(".ay-metric-value")).toBeVisible();
+    const layout = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+      labelSize: getComputedStyle(document.querySelector(".ay-metric-label")!).fontSize,
+      valueSize: getComputedStyle(document.querySelector(".ay-metric-value")!).fontSize,
+    }));
+    expect(layout.document, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(layout.viewport);
+    expect(layout.labelSize).toBe("14px");
+    expect(layout.valueSize).toBe("36px");
+  }
+});
