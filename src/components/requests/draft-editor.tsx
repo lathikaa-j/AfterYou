@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "../decision-action.module.css";
+
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DRAFT_BODY_MAX, DRAFT_SUBJECT_MAX, DraftContent, type RequestDraft } from "@/lib/requests/draft-contract";
@@ -9,8 +11,8 @@ import { RequestHandoff } from "./handoff";
 import { loadMonitoring, RequestMonitoringPanel } from "./monitoring-panel";
 import type { Monitoring } from "@/lib/requests/monitoring";
 
-const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
-const field = "w-full rounded-md border border-slate-500 p-2 focus-visible:outline-2 focus-visible:outline-offset-2";
+const button = styles.button;
+const field = styles.field + " block w-full";
 
 function getText({ approval, draft }: RequestDraft): DraftContent {
   return draft ? { subject: draft.subject, body: draft.body } : prepareRequestDraft(approval.action);
@@ -87,18 +89,18 @@ function Editor({ initial, canSave, canHandoff, simulated }: {
   }
 
   return <>
-    <section className="space-y-2 rounded-lg border border-slate-300 p-4" aria-labelledby="approval-context">
-      <h2 className="text-xl font-semibold" id="approval-context">{approval.serviceName}</h2>
+    <section className={styles.card + " space-y-3"} aria-labelledby="approval-context">
+      <h2 className={styles.sectionTitle} id="approval-context">{approval.serviceName}</h2>
       <p className="font-medium">{draftActionLabels[approval.action]}</p>
       <p className="break-words">{approval.rationale}</p>
       <p className="text-sm text-slate-700">Current account status and company data retention are unverified.</p>
-      {approval.evidenceIds.length ? <details className="text-sm">
+      {approval.evidenceIds.length ? <details className={styles.disclosure + " text-sm"}>
         <summary className="cursor-pointer font-medium">Approved evidence references ({approval.evidenceIds.length})</summary>
         <ul className="mt-2 list-disc pl-5">{approval.evidenceIds.map(id => <li key={id} className="break-all font-mono">{id}</li>)}</ul>
       </details> : <p className="text-sm text-slate-700">No evidence references were included in the approval.</p>}
     </section>
-    <form onSubmit={save} className="space-y-3" aria-label="Request draft">
-      <h2 className="text-xl font-semibold">Draft text</h2>
+    <form onSubmit={save} className={styles.card + " space-y-4"} aria-label="Request draft">
+      <h2 className={styles.sectionTitle}>Draft text</h2>
       <p className="text-sm text-slate-700">Keep the wording within the approved action. Review any destination yourself before sharing.</p>
       {!canSave && <p className="text-sm">Saving is unavailable. You can edit and copy the draft on this page.</p>}
       <label className="block space-y-1">
@@ -112,15 +114,15 @@ function Editor({ initial, canSave, canHandoff, simulated }: {
           onChange={event => edit("body", event.target.value)} required />
       </label>
       <div className="flex flex-wrap gap-2">
-        {canSave && <button className={button} disabled={busy || conflict || !valid}>{busy ? "Please wait" : "Save draft"}</button>}
+        {canSave && <button className={button + " " + styles.primary} disabled={busy || conflict || !valid}>{busy ? "Please wait" : "Save draft"}</button>}
       </div>
-      {error && <p role="alert">{error}</p>}
-      {note && <p role="status">{note}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {note && <p className={styles.success} role="status">{note}</p>}
     </form>
     <RequestHandoff key={dirty || conflict ? "unreviewed" : saved.draft?.version ?? 0}
       approval={approval} draft={saved.draft} text={text} dirty={dirty} valid={valid}
       blocked={busy || conflict} enabled={canHandoff} simulated={simulated} />
-    {conflict && <section className="space-y-2 rounded-lg border border-slate-300 p-4" aria-label="Conflicting draft">
+    {conflict && <section className={styles.card + " space-y-3"} aria-label="Conflicting draft">
       {latest ? <>
         <h2 className="text-lg font-semibold">Newer saved draft</h2>
         <p className="break-words font-medium">{getText(latest).subject}</p>
@@ -163,25 +165,27 @@ export function RequestDraftEditor({ requestId, canSave, canHandoff, canMonitor,
     return () => controller.abort();
   }, [requestId, revision, simulated]);
 
-  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-slate-900 sm:px-8">
-    <Link href="/requests" className="text-sm underline">Back to request tracker</Link>
-    <header className="space-y-2">
-      {simulated && <p className="text-sm font-medium">Synthetic demo</p>}
-      <h1 className="text-3xl font-semibold">Privacy request draft</h1>
-      {monitoring && <p className="text-sm font-semibold">
+  return <main className={styles.page + " space-y-6"}>
+    <header className={styles.masthead + " space-y-3"}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/requests" className={styles.actionLink}>Back to request tracker</Link>
+        {simulated && <p className={styles.badge}>Synthetic demo</p>}
+      </div>
+      <h1>Privacy request draft</h1>
+      {monitoring && <p className={styles.badge}>
         {prepared ? "PREPARED / NOT SENT" : monitoring?.request.status}
       </p>}
       {historicalDraft && result && <p className="text-sm">Current status is unavailable. Showing the approved draft snapshot.</p>}
     </header>
-    {result && <div hidden={!showDraft}>
+    {result && <div className="space-y-5" hidden={!showDraft}>
       <Editor initial={result} canSave={prepared && canSave} canHandoff={prepared && canHandoff} simulated={simulated} />
     </div>}
     {showDraft && !result && (error ? <div className="space-y-2">
-      <p role="alert">{error === 404 ? "No approved prepared request was found."
+      <p className={styles.error} role="alert">{error === 404 ? "No approved prepared request was found."
         : error === 401 ? "Sign in to review this draft." : "The draft could not be loaded."}</p>
       {error !== 404 && <button type="button" className={button} onClick={() => { setError(undefined); setRevision(value => value + 1); }}>Retry</button>}
-    </div> : <p role="status">Loading draft…</p>)}
-    {monitoring === undefined && <p role="status">Loading request status…</p>}
+    </div> : <p className={styles.notice} role="status">Loading draft…</p>)}
+    {monitoring === undefined && <p className={styles.notice} role="status">Loading request status…</p>}
     {monitoring === null && canMonitor && <div className="space-y-2">
       <p role="alert">Request monitoring could not be loaded.</p>
       <button className={button} type="button" onClick={() => { setMonitoring(undefined); setRevision(value => value + 1); }}>Retry request status</button>

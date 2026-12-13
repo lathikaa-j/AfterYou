@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "../decision-action.module.css";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { loadServices } from "@/components/preferences/api";
@@ -7,7 +9,7 @@ import { RequestStatus, routes, type PrivacyRequest } from "@/lib/contracts";
 import { draftActionLabels } from "@/lib/requests/draft-template";
 import { requestStatusLabels } from "@/lib/requests/tracker";
 
-const control = "rounded-md border border-slate-500 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
+const control = styles.button;
 
 async function fetchPage(status: PrivacyRequest["status"] | null, simulated: boolean, cursor?: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ limit: "20" });
@@ -63,23 +65,28 @@ function RequestResults({ status, simulated, names }: {
 
   return <section aria-label="Request results" className="space-y-3">
     {error && <div className="space-y-2">
-      <p role="alert">{items ? "The next page could not be loaded." : "Request history could not be loaded."}</p>
+      <p className={styles.error} role="alert">{items ? "The next page could not be loaded." : "Request history could not be loaded."}</p>
       {!items && <button className={control} type="button" onClick={() => { setError(false); setRevision(value => value + 1); }}>Retry</button>}
     </div>}
-    {!error && items === undefined && <p role="status">Loading requests…</p>}
-    {items?.length === 0 && <p>{status ? "No requests match this status." : "No requests yet."}</p>}
-    {items?.map(item => {
-      const last = item.timeline.at(-1);
-      const action = item.action === "NONE" ? "No action" : draftActionLabels[item.action];
-      return <article key={item.id} className="space-y-2 rounded-lg border border-slate-300 p-4">
-        <h2 className="break-words text-lg font-semibold">{names.get(item.serviceId) ?? "Service " + item.serviceId}</h2>
-        <p>{action}</p>
-        <p className="font-medium">{requestStatusLabels[item.status]}</p>
-        {item.submittedAt && <p className="text-sm">Submission USER-REPORTED / UNVERIFIED</p>}
-        {last && <p className="text-sm">{last.detail} <time dateTime={last.at}>{last.at}</time></p>}
-        <Link className="underline" href={"/requests/" + item.id}>View request and activity</Link>
-      </article>;
-    })}
+    {!error && items === undefined && <p className={styles.notice} role="status">Loading requests…</p>}
+    {items?.length === 0 && <p className={styles.card}>{status ? "No requests match this status." : "No requests yet."}</p>}
+    <div className={styles.grid}>
+      {items?.map(item => {
+        const last = item.timeline.at(-1);
+        const action = item.action === "NONE" ? "No action" : draftActionLabels[item.action];
+        return <article key={item.id} className={styles.card + " space-y-3"}>
+          <h2 className={styles.cardTitle}>{names.get(item.serviceId) ?? "Service " + item.serviceId}</h2>
+          <p>{action}</p>
+          <div className="flex flex-wrap gap-2">
+            <span className={styles.badge}>{requestStatusLabels[item.status]}</span>
+            {simulated && <span className={styles.badge}>Simulated</span>}
+          </div>
+          {item.submittedAt && <p className="text-sm">Submission USER-REPORTED / UNVERIFIED</p>}
+          {last && <p className="text-sm">{last.detail} <time dateTime={last.at}>{last.at}</time></p>}
+          <Link className={styles.actionLink} href={"/requests/" + item.id}>View request and activity</Link>
+        </article>;
+      })}
+    </div>
     {cursor && <button type="button" className={control} onClick={more} disabled={busy}>{busy ? "Loading…" : "Load more requests"}</button>}
   </section>;
 }
@@ -96,16 +103,18 @@ export function RequestTracker({ simulated }: { simulated: boolean }) {
     return () => { active = false; };
   }, []);
 
-  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-slate-900 sm:px-8">
-    <Link href="/recommendations" className="text-sm underline">Privacy recommendations</Link>
-    <header className="space-y-2">
-      {simulated && <p className="text-sm font-medium">Synthetic demo</p>}
-      <h1 className="text-3xl font-semibold">Privacy request tracker</h1>
+  return <main className={styles.page + " space-y-6"}>
+    <header className={styles.masthead + " space-y-3"}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/recommendations" className={styles.actionLink}>Privacy recommendations</Link>
+        {simulated && <p className={styles.badge}>Synthetic demo</p>}
+      </div>
+      <h1>Privacy request tracker</h1>
       <p>Review approved actions, reported submissions, and recorded company responses.</p>
     </header>
-    <label className="flex flex-wrap items-center gap-2">
+    <label className={styles.card + " flex flex-wrap items-center gap-3"}>
       <span>Status</span>
-      <select className={control} value={status ?? ""} onChange={event => {
+      <select className={styles.field} value={status ?? ""} onChange={event => {
         const selection = RequestStatus.safeParse(event.target.value);
         setStatus(selection.success ? selection.data : null);
       }}>

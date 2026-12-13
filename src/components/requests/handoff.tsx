@@ -1,11 +1,13 @@
 "use client";
 
+import styles from "../decision-action.module.css";
+
 import { useRef, useState } from "react";
 import { routes } from "@/lib/contracts";
 import type { DraftApproval, DraftContent, SavedRequestDraft } from "@/lib/requests/draft-contract";
 import { handoffKey, isHandoffReceipt } from "@/lib/requests/handoff";
 
-const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
+const button = styles.button;
 
 export function RequestHandoff({ approval, draft, text, dirty, valid, blocked, enabled, simulated }: {
   approval: DraftApproval;
@@ -69,17 +71,17 @@ export function RequestHandoff({ approval, draft, text, dirty, valid, blocked, e
     }
   }
 
-  return <section className="space-y-3 rounded-lg border border-slate-300 p-4" aria-labelledby="manual-handoff">
-    <h2 className="text-xl font-semibold" id="manual-handoff">Manual handoff</h2>
+  return <section className={styles.card + " space-y-4"} aria-labelledby="manual-handoff">
+    <h2 className={styles.sectionTitle} id="manual-handoff">Manual handoff</h2>
     <p>{isPersonalNote
       ? "Keep this as a personal review note. Find the service’s official settings yourself and review any change before acting."
       : "Copy the draft, then independently find the company’s official privacy page or contact channel. Verify the destination before sharing any information."}</p>
-    {dirty && <p className="text-sm">You have unsaved edits. Copying includes those edits. Save and review them before recording a handoff.</p>}
+    {dirty && <p className={styles.warning}>You have unsaved edits. Copying includes those edits. Save and review them before recording a handoff.</p>}
     {!draft && !dirty && <p className="text-sm">Save a draft before recording a handoff.</p>}
-    {!enabled && <p className="text-sm">Handoff recording is unavailable. You can still copy the draft.</p>}
+    {!enabled && <p className={styles.notice}>Handoff recording is unavailable. You can still copy the draft.</p>}
     <button type="button" className={button} onClick={copy} disabled={!valid}>Copy draft</button>
     {enabled && !recorded && <>
-      <label className="flex items-start gap-2">
+      <label className={styles.checkRow}>
         <input type="checkbox" className="mt-1" checked={reviewed} disabled={!ready || busy}
           onChange={event => setReviewed(event.target.checked)} />
         <span>I reviewed the saved draft and it matches the approved service and action.</span>
@@ -88,7 +90,7 @@ export function RequestHandoff({ approval, draft, text, dirty, valid, blocked, e
         {busy ? "Recording…" : "Confirm manual handoff"}
       </button>
     </>}
-    {error && <p role="alert">{error}</p>}
-    {note && <p role="status">{note}</p>}
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {note && <p className={styles.notice} role="status">{note}</p>}
   </section>;
 }

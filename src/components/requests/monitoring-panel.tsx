@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "../decision-action.module.css";
+
 import { useRef, useState, type FormEvent } from "react";
 import { routes } from "@/lib/contracts";
 import {
@@ -7,8 +9,8 @@ import {
   type Monitoring,
 } from "@/lib/requests/monitoring";
 
-const button = "rounded-md border border-slate-500 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
-const field = "block w-full rounded-md border border-slate-500 p-2";
+const button = styles.button;
+const field = styles.field + " block w-full";
 const postJson = (body: unknown) => ({
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
 });
@@ -104,10 +106,10 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
     }
   }
 
-  return <section className="space-y-4 rounded-lg border border-slate-300 p-4" aria-labelledby="monitoring-heading">
-    <h2 className="text-xl font-semibold" id="monitoring-heading">Submission and company responses</h2>
+  return <section className={styles.card + " space-y-5"} aria-labelledby="monitoring-heading">
+    <h2 className={styles.sectionTitle} id="monitoring-heading">Submission and company responses</h2>
     {submission ? <div className="space-y-1">
-      <p className="font-medium">USER-REPORTED / UNVERIFIED</p>
+      <p className={styles.badge}>USER-REPORTED / UNVERIFIED</p>
       <p>Reported submission time <time dateTime={submission.submittedAt}>{submission.submittedAt}</time></p>
       <p>Recorded <time dateTime={submission.recordedAt}>{submission.recordedAt}</time></p>
     </div> : isCompanyRequest && enabled ? <form aria-label="Report submission" className="space-y-2" onSubmit={declare}>
@@ -117,14 +119,14 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
         <input className={field} type="datetime-local" step="0.001" value={submittedAt} disabled={busy}
           onChange={event => setSubmittedAt(event.target.value)} required />
       </label>
-      <label className="flex items-start gap-2"><input type="checkbox" checked={confirmed} disabled={busy}
+      <label className={styles.checkRow}><input type="checkbox" checked={confirmed} disabled={busy}
         onChange={event => setConfirmed(event.target.checked)} />I submitted this request myself.</label>
-      <button className={button} disabled={!confirmed || !submittedAt || busy}>Record submission</button>
+      <button className={button + " " + styles.primary} disabled={!confirmed || !submittedAt || busy}>Record submission</button>
     </form> : enabled ? <p>This approved action is a personal review note.</p> : null}
     {!enabled && <p>Monitoring writes are currently unavailable.</p>}
 
     {latestResponse && outcome && <div className="space-y-1 border-t border-slate-300 pt-3">
-      <h3 className="font-semibold">{outcome.label}</h3>
+      <h3 className={styles.cardTitle}>{outcome.label}</h3>
       <p>Source: user-declared pasted response</p>
       <p>Reported receipt time <time dateTime={latestResponse.receivedAt}>{latestResponse.receivedAt}</time></p>
       <p>Recorded <time dateTime={latestResponse.recordedAt}>{latestResponse.recordedAt}</time></p>
@@ -133,10 +135,12 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
       <p>{outcome.next}</p>
     </div>}
     <div className="space-y-2 border-t border-slate-300 pt-3">
-      <h3 className="font-semibold">Recorded activity</h3>
-      <ol className="list-decimal space-y-1 pl-5">
-        {request.timeline.map(event => <li key={event.id}>
-          <time dateTime={event.at}>{event.at}</time> · {event.detail}
+      <h3 className={styles.cardTitle}>Recorded activity</h3>
+      <ol className="space-y-3 border-l-2 border-[var(--ay-border,#ccd8e8)] pl-4">
+        {request.timeline.map(event => <li key={event.id} className="space-y-1 py-1">
+          <time className={styles.muted} dateTime={event.at}>{event.at}</time>
+          {event.simulated && <span className={styles.badge + " ml-2"}>Simulated</span>}
+          <p>{event.detail}</p>
         </li>)}
       </ol>
     </div>
@@ -154,16 +158,16 @@ export function RequestMonitoringPanel({ record, onChange, enabled, simulated }:
       </label>
       <button className={button} disabled={busy}>Preview response</button>
     </form>}
-    {preview && explanation && <div className="space-y-2 rounded border border-slate-300 p-3" aria-label="Response preview" role="region">
-      <h3 className="font-semibold">Preview pasted response</h3>
+    {preview && explanation && <div className={styles.notice + " space-y-3"} aria-label="Response preview" role="region">
+      <h3 className={styles.cardTitle}>Preview pasted response</h3>
       <p>Source: user-declared pasted response</p>
       <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words text-sm">{preview.body}</pre>
       <p>{explanation.label}. {explanation.explanation}</p>
       <p>{RESPONSE_LIMITATION} {explanation.next}</p>
-      <button type="button" className={button} disabled={busy} onClick={saveResponse}>Confirm and save response</button>
+      <button type="button" className={button + " " + styles.primary} disabled={busy} onClick={saveResponse}>Confirm and save response</button>
       <button type="button" className={button} disabled={busy} onClick={() => setPreview(undefined)}>Cancel preview</button>
     </div>}
-    {error && <p role="alert">{error}</p>}
-    {note && <p role="status">{note}</p>}
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    {note && <p className={styles.notice} role="status">{note}</p>}
   </section>;
 }
