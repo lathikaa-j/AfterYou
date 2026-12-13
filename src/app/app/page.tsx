@@ -24,9 +24,9 @@ export default async function AppHome() {
     { label: "Recommendations awaiting review", value: summary.recommendationsPending, href: "/recommendations" },
   ];
   return <main className="mx-auto max-w-5xl space-y-8 p-4 sm:p-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Privacy dashboard</h1><LogoutButton /></div>
+    <header className="ay-masthead flex flex-wrap items-center justify-between gap-3"><div><p className="ay-eyebrow">Your workspace</p><h1>Privacy dashboard</h1><p>Review what your evidence currently supports.</p></div><LogoutButton /></header>
     <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{cards.map(card =>
-      <Link key={card.label} href={card.href} className="rounded border p-4 focus-visible:outline-2"><h2 className="text-sm">{card.label}</h2><p className="text-2xl font-semibold">{card.value}</p></Link>)}</section>
+      <Link key={card.label} href={card.href} className="rounded-[20px] border border-ay-border bg-white p-5 no-underline shadow-ay-card focus-visible:outline-2"><h2 className="text-sm text-ay-muted">{card.label}</h2><p className="mt-5 text-3xl font-semibold text-ay-ink">{card.value}</p></Link>)}</section>
     <section><h2 className="text-xl font-semibold">Service relationships</h2><p>Based on discovered services; unknown relationships remain unconfirmed.</p>
       <RelationshipChart rows={summary.relationships} />
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">{summary.relationships.map(row => <li key={row.label} className="rounded border p-3">{row.label}: {row.count}</li>)}</ul>

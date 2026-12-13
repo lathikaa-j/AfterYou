@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/client/supabase";
 import { safeDestination } from "@/lib/server/auth/redirect";
 
@@ -23,5 +24,5 @@ export function CompleteConfirmation() {
     void complete();
     return () => { active = false; };
   }, [next, router]);
-  return <main className="mx-auto max-w-md p-8"><h1 className="text-2xl font-semibold">Email confirmation</h1><p role="status">{message}</p><a className="underline" href="/login">Log in</a></main>;
+  return <div className="space-y-4"><Link className="ay-brand text-lg" href="/">AfterYou ✳</Link><h1>Email confirmation</h1><p role="status">{message}</p><Link className="ay-pill ay-pill-primary" href="/login">Log in</Link></div>;
 }

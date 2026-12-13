@@ -1,0 +1,11 @@
+# L8 shared UI handoff
+
+The implementation on `feature/lathikaa` uses `--ay-*` variables in `src/app/globals.css`, exposed as Tailwind `ay-*` colors, radii and shadows. The palette and sizes follow `docs/DESIGN.md`. Inter and Newsreader currently use system fallbacks; no font files or external assets were added.
+
+Shared styling classes are `ay-container`, `ay-pill` with `ay-pill-primary`, `ay-pill-light` or `ay-pill-outline`, `ay-eyebrow`, `ay-brand`, `ay-masthead`, `ay-demo-label`, `ay-auth-page`, `ay-auth-card`, `ay-card-grid`, and `ay-story-card`. The protected navigation component is `src/components/shell/app-navigation.tsx`; its route list should only include routes that exist in the integrated tree. `src/app/app/layout.tsx` supplies a 72px top bar and 240px desktop rail. At widths under 1024px the rail becomes a horizontal, scrollable navigation row. Page content stays in a 1280px maximum container with 16px mobile gutters.
+
+`src/components/ui/afteryou.tsx` exports `Wordmark({light?})`, `ActionButton({variant?, ...buttonProps})`, `SurfaceCard({...articleProps})`, `MetricCard({label,value,href?,synthetic?})`, `StatusLabel({tone?,children})`, `ProvenanceLabel({certainty,source,observedAt?})`, `StatePanel({title,kind?,children})`, and `LoadingSkeleton({label?})`. Button variants are `primary`, `secondary`, and `danger`; status tones are `success`, `warning`, `danger`, and `info`; certainty is `OBSERVED`, `DECLARED`, `INFERRED`, or `UNKNOWN`. `value` must be a real number or the literal `Unavailable`.
+
+Thulasi-owned surfaces needing the same treatment in the integration branch are `/preferences`, `/recommendations`, `/requests`, and `/requests/[id]`. Approval is within recommendations; response and monitoring are within request detail. Use explicit status text with semantic `--ay-success`, `--ay-warning`, `--ay-danger`, and `--ay-info` colors. Add `ay-demo-label` at each synthetic result, including counts and timelines. Evidence and findings retain provenance, observation time and limitations. Controls should reach 44px, with the global focus ring. The global reduced-motion media query suppresses decorative transitions.
+
+No contracts, SQL, persistence, agent behavior or readiness gates were changed by this visual pass. Detailed visual and browser acceptance remains pending.

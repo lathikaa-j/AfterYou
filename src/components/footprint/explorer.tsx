@@ -77,8 +77,8 @@ export function FootprintExplorer({ initialServices, initialEvidence, initialErr
     {error && <p role="alert">{error}</p>}
     {!loading && !error && services.length === 0 && <p>No services have been discovered yet.</p>}
     {!loading && !error && services.length > 0 && visible.length === 0 && <p>No services match these filters.</p>}
+    <section aria-label="Service list" className="rounded-[20px] border border-ay-border bg-white p-4 shadow-ay-card"><h2 className="text-lg font-semibold">Service list</h2><ul className="mt-3 grid gap-2 sm:grid-cols-2">{visible.map(service => <li key={service.id}><button type="button" className="w-full rounded-xl border border-ay-border bg-ay-surface px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2" aria-pressed={selectedId === service.id} onClick={() => setSelectedId(service.id)}>{service.name} - {service.relationship} ({service.evidenceIds.length} evidence)</button></li>)}</ul></section>
     {!loading && !error && visible.length > 0 && <ReactFlowProvider><GraphCanvas nodes={graph.nodes} edges={graph.edges} onSelect={setSelectedId} /></ReactFlowProvider>}
-    <section aria-label="Service list"><h2 className="text-lg font-semibold">Service list</h2><ul className="space-y-2">{visible.map(service => <li key={service.id}><button type="button" className="rounded border p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => setSelectedId(service.id)}>{service.name} - {service.relationship} ({service.evidenceIds.length} evidence)</button></li>)}</ul></section>
     {selectedId && <ServiceDetails service={selected} evidence={evidence} loading={detailLoading} error={detailError} mock={mock} onClose={() => setSelectedId(null)} />}
   </div>;
 }

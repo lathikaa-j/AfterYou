@@ -30,7 +30,7 @@ Rack It Up 2026 runs 11 December 2026, 6 PM IST to 13 December 2026, 6 PM IST. P
 | DP-01 | Vercel deployment, demo and submission | P0 | Lathikaa J coordinates; joint demo | IN-01, SE-01, SE-02 | Node 24.x build/smoke check and rehearsed synthetic-labelled journey | TODO |
 | ST-01 | Expanded sources, policy comparison and follow-up automation | P2 | Feature owner by slice | DP-01 | Scope and tests after MVP stability | TODO |
 | L8-A | Authoritative Undertone-inspired UI/UX documentation | P1 | Lathikaa; Thulasi reviews owned pages | L7 | DESIGN and five design specs, route/ownership audit, reference limits, doc validation; no runtime change | DONE |
-| L8-B | Implement approved visual system across landing and authenticated routes | P1 | Lathikaa shared/Discovery; Thulasi Decision/Action | L8-A, integration coordination | UI acceptance matrix, accessible responsive review, all five quality gates; production gates unchanged | TODO |
+| L8-B | Implement approved visual system across landing and authenticated routes | P1 | Lathikaa shared/Discovery; Thulasi Decision/Action | L8-A, integration coordination | UI acceptance matrix, accessible responsive review, all five quality gates; production gates unchanged | IN PROGRESS |
 
 **T1 is complete locally; production Groq and shared jobs are integrated in this branch.** The synthetic MSW journey is not a production end-to-end journey.
 
