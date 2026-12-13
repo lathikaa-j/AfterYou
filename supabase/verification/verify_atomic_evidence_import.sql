@@ -6,7 +6,7 @@ declare
   owner_a uuid;
   owner_b uuid;
   signing_key bytea;
-  job_id uuid := gen_random_uuid();
+  v_job_id uuid := gen_random_uuid();
   other_job uuid := gen_random_uuid();
   order_job uuid := gen_random_uuid();
   rollback_job uuid := gen_random_uuid();
@@ -35,7 +35,7 @@ begin
     raise exception 'Two synthetic users and an isolated synthetic writer key are required';
   end if;
   perform set_config('request.jwt.claims', jsonb_build_object('sub',owner_a,'role','authenticated')::text, true);
-  command_text := jsonb_build_object('operation','complete','jobId',job_id,'sourceType','BROWSER',
+  command_text := jsonb_build_object('operation','complete','jobId',v_job_id,'sourceType','BROWSER',
     'items',jsonb_build_array(item),'scope','afteryou.evidence_import.v1','owner',owner_a,
     'bindingVersion','afteryou.import.binding.v1',
     'expires',floor(extract(epoch from clock_timestamp()))::bigint + 30)::text;
@@ -44,14 +44,14 @@ begin
   repeated := public.complete_my_evidence_import(command_text,proof);
   if first_result -> 'job' ->> 'status' <> 'SUCCEEDED'
     or first_result -> 'evidence' -> 0 ->> 'id' is distinct from repeated -> 'evidence' -> 0 ->> 'id'
-    or (select count(*) from public.evidence_imports where user_id=owner_a and id=job_id) <> 1 then
+    or (select count(*) from public.evidence_imports where user_id=owner_a and id=v_job_id) <> 1 then
     raise exception 'Import or idempotent reuse failed';
   end if;
-  select input_digest into original_digest from afteryou_jobs_private.evidence_import_bindings
-    where user_id=owner_a and job_id=job_id;
+  select b.input_digest into original_digest from afteryou_jobs_private.evidence_import_bindings AS b
+    where b.user_id=owner_a and b.job_id=v_job_id;
   original_evidence := (first_result -> 'evidence' -> 0 ->> 'id')::uuid;
   select count(*) into original_count from public.evidence_items where user_id=owner_a;
-  if original_digest is null or (select import_id from public.evidence_items where user_id=owner_a and id=original_evidence) <> job_id then
+  if original_digest is null or (select import_id from public.evidence_items where user_id=owner_a and id=original_evidence) <> v_job_id then
     raise exception 'Original import binding or association missing';
   end if;
   -- The alternate record already belongs to the same owner. Ownership alone cannot authorize replay.
@@ -87,10 +87,10 @@ begin
     raise exception 'Invalid binding version accepted';
   exception when insufficient_privilege then null;
   end;
-  if (select input_digest from afteryou_jobs_private.evidence_import_bindings where user_id=owner_a and job_id=job_id) <> original_digest
+  if (select b.input_digest from afteryou_jobs_private.evidence_import_bindings AS b where b.user_id=owner_a and b.job_id=v_job_id) <> original_digest
     or (select count(*) from public.evidence_items where user_id=owner_a) <> original_count + 1
-    or (select import_id from public.evidence_items where user_id=owner_a and id=original_evidence) <> job_id
-    or (select status from public.agent_jobs where user_id=owner_a and id=job_id) <> 'SUCCEEDED' then
+    or (select import_id from public.evidence_items where user_id=owner_a and id=original_evidence) <> v_job_id
+    or (select status from public.agent_jobs where user_id=owner_a and id=v_job_id) <> 'SUCCEEDED' then
     raise exception 'Rejected replay changed the original operation';
   end if;
   if public.complete_my_evidence_import(command_text,proof) -> 'evidence' -> 0 ->> 'id' <> original_evidence::text then
@@ -121,7 +121,7 @@ begin
   exception when invalid_parameter_value then null;
   end;
   if exists(select 1 from public.agent_jobs where user_id=owner_a and id=rollback_job)
-    or exists(select 1 from afteryou_jobs_private.evidence_import_bindings where user_id=owner_a and job_id=rollback_job) then
+    or exists(select 1 from afteryou_jobs_private.evidence_import_bindings AS b where b.user_id=owner_a and b.job_id=rollback_job) then
     raise exception 'Rejected first import left persistent state';
   end if;
   begin
