@@ -7,6 +7,11 @@ declare
   job_id uuid := gen_random_uuid(); claim_id uuid := gen_random_uuid();
   payload text; proof text; result jsonb; completed jsonb; refs jsonb;
 begin
+  if has_table_privilege('authenticated', 'public.services', 'INSERT')
+    or has_table_privilege('authenticated', 'public.service_evidence', 'INSERT')
+    or has_column_privilege('authenticated', 'public.services', 'relationship', 'UPDATE') then
+    raise exception 'Direct authenticated Discovery writes remain enabled';
+  end if;
   select id into owner_a from auth.users order by id limit 1;
   select id into owner_b from auth.users where id<>owner_a order by id limit 1;
   select secret into signing_key from afteryou_jobs_private.writer_key where slot;

@@ -1,4 +1,4 @@
--- DRAFT ONLY. No migration version reserved or hosted application authorized.
+-- DRAFT ONLY. 20261212120900 is reserved, not approved for hosted application.
 -- Requires existing policy_analyses, privacy_findings, services, evidence_items,
 -- service_evidence, agent_jobs, and afteryou_jobs_private.writer_key.
 begin;

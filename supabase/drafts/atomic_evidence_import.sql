@@ -1,6 +1,8 @@
--- DRAFT ONLY. No version reserved. Requires 120300 fingerprint and 120400 jobs.
+-- DRAFT ONLY. 20261212120700 is reserved, not approved. Requires 120300 fingerprint and 120400 jobs.
 -- Review and test with Thulasi before promoting into supabase/migrations.
 begin;
+-- The signed RPC is the only production import writer after this migration.
+revoke insert on public.evidence_imports, public.evidence_items from authenticated;
 create function public.complete_my_evidence_import(p_payload text, p_signature text)
 returns jsonb language plpgsql security definer set search_path = '' set lock_timeout = '1500ms' as $$
 declare

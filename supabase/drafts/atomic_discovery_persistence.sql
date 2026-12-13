@@ -1,6 +1,10 @@
--- DRAFT ONLY: no version reserved. Requires the fingerprint and shared jobs migrations.
+-- DRAFT ONLY: 20261212120800 is reserved, not approved. Requires the fingerprint and shared jobs migrations.
 -- Existing duplicate lower(name) groups must be reconciled manually before this runs.
 begin;
+-- Discovery persistence must not be bypassed through the original direct grants.
+revoke insert on public.services, public.service_evidence from authenticated;
+revoke update (name,relationship,last_observed_at,is_essential,summary,updated_at)
+  on public.services from authenticated;
 do $$
 begin
   if exists (select 1 from public.services group by user_id, lower(name) having count(*) > 1) then

@@ -17,6 +17,10 @@ declare
     'observedAt','2026-12-12T00:00:00.000Z',
     'excerpt','Browser visit to example.test. Account status unknown.');
 begin
+  if has_table_privilege('authenticated', 'public.evidence_imports', 'INSERT')
+    or has_table_privilege('authenticated', 'public.evidence_items', 'INSERT') then
+    raise exception 'Direct authenticated evidence import writes remain enabled';
+  end if;
   select id into owner_a from auth.users order by id limit 1;
   select id into owner_b from auth.users where id <> owner_a order by id limit 1;
   select secret into signing_key from afteryou_jobs_private.writer_key where slot;
