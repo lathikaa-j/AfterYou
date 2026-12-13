@@ -14,6 +14,16 @@ const call = async (path: string, method = "GET", input?: unknown) => {
 };
 const signIn = () => call("/api/mock/auth/sign-in", "POST", { identity: "synthetic-user" });
 describe("stateful mock HTTP API", () => {
+  it("derives dashboard counts from synthetic records", async () => {
+    await signIn();
+    const initial = (await call("/api/dashboard")).body.data.services;
+    const imported = await call("/api/discovery/import", "POST", { sourceType: "MANUAL", items: [{ sourceLabel: "New synthetic service", observedAt: "2026-01-01T00:00:00Z", excerpt: "Synthetic account evidence" }] });
+    expect((await call("/api/dashboard")).body.data.services).toBe(initial);
+    await call("/api/discovery/analyse", "POST", { evidenceIds: [imported.body.data.evidence[0].id] });
+    expect((await call("/api/dashboard")).body.data.services).toBe(initial + 1);
+    await call("/api/mock/scenario", "POST", { scenario: "empty" });
+    expect((await call("/api/dashboard")).body.data).toEqual({ services: 0, recommendationsPending: 0, requestsOpen: 0, requestsCompanyConfirmed: 0 });
+  });
   it("requires synthetic sign-in and validates input", async () => {
     const unauthorized = await call("/api/dashboard"); expect(unauthorized.status).toBe(401); expect(errorEnvelope.safeParse(unauthorized.body).success).toBe(true);
     expect((await call("/api/mock/auth/sign-in", "POST", { identity: "wrong" })).status).toBe(400);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const links = [
-    ["Home", "/app"], ["Import evidence", "/app/discovery/import"],
+    ["Dashboard", "/app"], ["Import evidence", "/app/discovery/import"],
     ["Discovery", "/app/discovery"], ["Digital footprint", "/app/footprint"],
     ["Privacy preferences", "/preferences"], ["Recommendations", "/recommendations"],
   ];

@@ -19,7 +19,7 @@ export class MockState {
   scenario: "normal" | "empty" | "rate-limit" | "ai-failure" | "job-failure" = "normal";
   signIn(): SessionItem { this.session = { userId: USER, email: "synthetic.user@example.invalid", expiresAt: new Date(Date.now() + 3600_000).toISOString() }; return this.session; }
   signOut() { this.session = null; return { signedOut: true as const }; }
-  setScenario(input: unknown) { this.requireAuth(); const parsed = MockScenarioInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400); this.scenario = parsed.data.scenario; return parsed.data; }
+  setScenario(input: unknown) { this.requireAuth(); const parsed = MockScenarioInput.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400); this.scenario = parsed.data.scenario; if (this.scenario === "empty") { this.evidence = []; this.services = []; this.findings = []; this.policies = []; this.recommendations = []; this.requests = []; this.jobs = []; } return parsed.data; }
   requireAuth(): SessionItem { if (!this.session) throw new MockApiError("UNAUTHORISED", 401); return this.session; }
   guardAi() { if (this.scenario === "rate-limit") throw new MockApiError("RATE_LIMITED", 429); if (this.scenario === "ai-failure") throw new MockApiError("AI_UNAVAILABLE", 503); }
   makeJob(type: Job["type"], refs: Job["resultRefs"]): Job {
@@ -99,6 +99,6 @@ export class MockState {
     return { analysis, request };
   }
   updatePreferences(input: unknown) { this.requireAuth(); const parsed = PreferencesPatch.safeParse(input); if (!parsed.success) throw new MockApiError("VALIDATION", 400); this.preferences = { ...this.preferences, ...parsed.data, updatedAt: now() }; return this.preferences; }
-  dashboard() { this.requireAuth(); if (this.scenario === "empty") return { services: 0, recommendationsPending: 0, requestsOpen: 0, requestsCompanyConfirmed: 0 }; return { services: this.services.length, recommendationsPending: this.recommendations.filter(r => r.status === "PROPOSED").length, requestsOpen: this.requests.filter(r => r.status !== "COMPANY_CONFIRMED").length, requestsCompanyConfirmed: this.requests.filter(r => r.status === "COMPANY_CONFIRMED").length }; }
+  dashboard() { this.requireAuth(); return { services: new Set(this.services.map(service => service.id)).size, recommendationsPending: this.recommendations.filter(r => r.status === "PROPOSED").length, requestsOpen: this.requests.filter(r => r.status !== "COMPANY_CONFIRMED").length, requestsCompanyConfirmed: this.requests.filter(r => r.status === "COMPANY_CONFIRMED").length }; }
 }
 export const mockState = new MockState();
