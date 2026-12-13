@@ -51,5 +51,8 @@
     "workerDirectory": [
       "public"
     ]
+  },
+  "optionalDependencies": {
+    "sharp": "0.35.5"
   }
 }
