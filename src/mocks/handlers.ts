@@ -1,6 +1,10 @@
 import { http, HttpResponse, delay } from "msw";
 import { mockState, MockApiError, type MockState } from "./state";
 import { DecisionInput } from "@/lib/contracts";
+import { readMockRequestDraft, saveMockRequestDraft } from "./request-drafts";
+import { recordMockHandoff } from "./request-handoff";
+import { declareMockSubmission, importMockResponse, readMockMonitoring } from "./request-monitoring";
+import { readMockRequestHistory } from "./request-tracker";
 
 const ok = (data: unknown, status = 200) => HttpResponse.json({ data, error: null, meta: { requestId: crypto.randomUUID(), simulated: true } }, { status });
 const fail = (code: string, status: number) => HttpResponse.json({ data: null, error: { code, message: code, ...(status === 429 ? { retryAfterSeconds: 2 } : {}) }, meta: { requestId: crypto.randomUUID(), simulated: true } }, { status, headers: status === 429 ? { "Retry-After": "2" } : {} });
@@ -24,10 +28,17 @@ export function createHandlers(state: MockState = mockState) { return [
   http.post("*/api/recommendations/generate", ({ request }) => handle(async () => state.generate(await body(request)), 202)()),
   http.post("*/api/recommendations/:id/approve", ({ params, request }) => handle(async () => { const input = DecisionInput.safeParse(await body(request)); if (!input.success) throw new MockApiError("VALIDATION", 400); return state.decide(String(params.id), "APPROVED"); })()),
   http.post("*/api/recommendations/:id/reject", ({ params, request }) => handle(async () => { const input = DecisionInput.safeParse(await body(request)); if (!input.success) throw new MockApiError("VALIDATION", 400); return state.decide(String(params.id), "REJECTED"); })()),
-  http.get("*/api/requests", ({ request }) => handle(() => { state.requireAuth(); return list(state.scenario === "empty" ? [] : state.requests, request); })()),
-  http.get("*/api/requests/:id", ({ params }) => handle(() => { state.requireAuth(); const item = state.requests.find(x => x.id === params.id); if (!item) throw new MockApiError("NOT_FOUND", 404); return item; })()),
-  http.post("*/api/requests/:id/execute", ({ params, request }) => handle(async () => state.execute(String(params.id), await body(request)))()),
-  http.post("*/api/requests/:id/responses", ({ params, request }) => handle(async () => state.analyseResponse(String(params.id), await body(request)), 202)()),
+  http.get("*/api/requests", ({ request }) => handle(() => readMockRequestHistory(state, new URL(request.url)))()),
+  http.get("*/api/requests/:id/draft", ({ params }) => handle(() => readMockRequestDraft(state, String(params.id).toLowerCase()))()),
+  http.patch("*/api/requests/:id/draft", ({ params, request }) => handle(async () => saveMockRequestDraft(state, String(params.id).toLowerCase(), await body(request)))()),
+  http.get("*/api/requests/:id", ({ params }) => handle(() => readMockMonitoring(state, String(params.id).toLowerCase()).request)()),
+  http.post("*/api/requests/:id/execute", ({ params, request }) => handle(async () =>
+    recordMockHandoff(state, String(params.id).toLowerCase(), await body(request), request.headers.get("If-Match")))()),
+  http.get("*/api/requests/:id/monitoring", ({ params }) => handle(() => readMockMonitoring(state, String(params.id).toLowerCase()))()),
+  http.post("*/api/requests/:id/monitoring", ({ params, request }) => handle(async () =>
+    declareMockSubmission(state, String(params.id).toLowerCase(), await body(request)))()),
+  http.post("*/api/requests/:id/responses", ({ params, request }) => handle(async () =>
+    importMockResponse(state, String(params.id).toLowerCase(), await body(request)), 202)()),
   http.get("*/api/preferences", handle(() => { state.requireAuth(); return state.preferences; })),
   http.patch("*/api/preferences", ({ request }) => handle(async () => state.updatePreferences(await body(request)))()),
   http.get("*/api/jobs/:id", ({ params }) => handle(() => state.pollJob(String(params.id)))()),

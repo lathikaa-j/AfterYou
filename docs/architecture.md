@@ -49,6 +49,16 @@ Central TypeScript orchestration is the approved approach; no distributed infras
 
 Authorized import → validated evidence with provenance → service relationship/discovery → attributed policy finding → preference-aware recommendation → human approval/rejection → prepared request → supported execution or user handoff → recorded company response and request timeline. Each live API step must derive owner from Auth, validate input/output, enforce RLS and same-owner references, and keep consequential execution in deterministic server code. External evidence, policies and responses are untrusted; AI output is advisory. See [security](security.md) and [rules](RULES.md).
 
+T4 adds explicit review and decision confirmation on Recommendations. A draft owner-scoped transaction records the decision and atomically preserves the approved action in a prepared request row. Hosted decision actions are disabled pending migration and verification. See [Human Approval Centre](human-approval.md).
+
+T5 reads that snapshot and stores editable draft text separately. Draft saves use an expected version and leave the approved request in PREPARED status. The proposed draft API and write activation are pending joint review and hosted verification. See [Privacy Request Preparation](request-drafts.md).
+
+T6 adds manual copying and explicit confirmation of the saved draft revision. Its proposed owner-scoped write records preparation for handoff and keeps the request in PREPARED status. Hosted activation is pending. See [Manual Privacy Request Handoff](request-handoff.md).
+
+T7 derives request status from a distinct user-reported submission and manually imported response records. Owners review the unverified provenance and deterministic analysis on the request page. Hosted writing and verification are pending. See [Request Monitoring](request-monitoring.md).
+
+T8 shares the owner-scoped lifecycle projection between the request tracker, T7 detail and both dashboard counts. The tracker uses bounded cursor pagination and shows recorded activity. Hosted read verification and the L7 dashboard handoff are pending. See [Request Tracker](request-tracker.md).
+
 Environment variable **names only**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GROQ_API_KEY`, `GROQ_REASONING_MODEL`, `GROQ_FAST_MODEL`, `NEXT_PUBLIC_USE_MOCK_API`. Use `.env.example`; keep each `.env.local` private. For local work: Node 20.20.2, `npm ci`, `npm run dev:mock`, then `/mock-smoke`. Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; Playwright uses `npm run test:e2e` when browser setup is available. Vercel production runtime is intended to be Node 24.x; see [deployment](deployment.md). Dependency advisories: [dependency security](dependency-security.md).
 
 Both slices use one Supabase database and one Groq API key, with separate user-scoped test data and shared quota. The current mock and contracts are shared integration surfaces; each developer owns UI and backend work for their own slice. See [feature ownership](feature-ownership.md) for exact paths and endpoints.

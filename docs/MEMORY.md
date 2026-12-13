@@ -1,5 +1,25 @@
 # Development handoff
 
+## T8 Privacy Request Tracker
+
+The request tracker, frozen list and detail APIs, and shared dashboard count adapter use a common owner-scoped lifecycle projection in draft migration `20261212121400`. The L7 aggregate can consume both exact counts from one read call. Hosted verification and joint approval of open-request semantics remain pending. See [T8 handoff](request-tracker.md).
+
+## T7 Request Monitoring
+
+The request page now separates handoff from a user-reported submission and previews a deterministic assessment before saving a pasted company response. Draft migration `20261212121300` adds private append-only monitoring records and derives request status without editing the approval snapshot. Hosted writing and verification are pending. See [T7 handoff](request-monitoring.md).
+
+## T6 Manual Privacy Request Handoff
+
+The prepared request editor now offers manual copying and explicit review of a saved draft before recording handoff preparation. The frozen execution route supports `USER_HANDOFF` and reports the request as prepared and unsent. Draft migration `20261212121200` adds version-bound owner receipts. Hosted authorization and persistence are pending. See [T6 handoff](request-handoff.md).
+
+## T5 Privacy Request Preparation
+
+Synthetic approvals now link to a reviewable prepared request with an editable, deterministic draft. Proposed migration `20261212121100` stores versioned text separately from the approved snapshot. The proposed draft API leaves the frozen request contract intact. Hosted writes and production verification are pending. See [T5 handoff](request-drafts.md).
+
+## T4 Human Approval Centre
+
+The Recommendations page now supports explicit, confirmed synthetic decisions. Owner-scoped production routes default to 503. Draft migration `20261212121000` atomically records a decision and, on approval, creates one prepared request row with an immutable snapshot of the approved material. The mock flow and frozen contracts are unchanged. Hosted verification is pending. See [T4 handoff](human-approval.md).
+
 ## T3 Decision Agent checkpoint
 
 The local T3 slice adds evidence-grounded recommendation drafts, a consent-aware server adapter, an owner-scoped read API and a synthetic review UI. Provisional migration `20261212120600` adds immutable selections and a scoped, signed transaction for claims, atomic completion and failure. The synchronous path uses stable retry keys. Production generation still returns 503 by default, before AI or writes. Hosted migrations, two-user verification and recovery for stalled claims remain pending. See the [T3 handoff](decision-agent.md).

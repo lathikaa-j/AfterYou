@@ -8,8 +8,8 @@ const server = setupServer(...createHandlers(state));
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 beforeEach(() => { state = new MockState(); server.resetHandlers(...createHandlers(state)); });
-const call = async (path: string, method = "GET", input?: unknown) => {
-  const response = await fetch(`http://localhost${path}`, { method, headers: { "Content-Type": "application/json" }, body: input === undefined ? undefined : JSON.stringify(input) });
+const call = async (path: string, method = "GET", input?: unknown, headers: Record<string, string> = {}) => {
+  const response = await fetch(`http://localhost${path}`, { method, headers: { "Content-Type": "application/json", ...headers }, body: input === undefined ? undefined : JSON.stringify(input) });
   return { status: response.status, body: await response.json() };
 };
 const signIn = () => call("/api/mock/auth/sign-in", "POST", { identity: "synthetic-user" });
@@ -54,16 +54,25 @@ describe("stateful mock HTTP API", () => {
     expect(routes.requests.response.safeParse((await call("/api/requests")).body).success).toBe(true);
     expect(routes.request.response.safeParse((await call(`/api/requests/${requestId}`)).body).success).toBe(true);
     const repeatedApproval = await call(`/api/recommendations/${recId}/approve`, "POST", {}); expect(repeatedApproval.body.data.requestId).toBe(requestId); expect(state.requests).toHaveLength(1);
-    const execution = await call(`/api/requests/${requestId}/execute`, "POST", { idempotencyKey: "unique-key-1", channel: "SUPPORTED_EXTERNAL" }); expect(routes.execute.response.safeParse(execution.body).success).toBe(true); expect(execution.body.data.status).toBe("SUBMITTED");
-    const repeatedExecution = await call(`/api/requests/${requestId}/execute`, "POST", { idempotencyKey: "unique-key-1", channel: "SUPPORTED_EXTERNAL" }); expect(repeatedExecution.body.data.timeline).toHaveLength(execution.body.data.timeline.length);
-    const response = await call(`/api/requests/${requestId}/responses`, "POST", { receivedAt: "2026-01-02T00:00:00Z", body: "We have completed your request." }); expect(routes.response.response.safeParse(response.body).success).toBe(true); expect(response.body.data.request.status).toBe("COMPANY_CONFIRMED");
-    expect(routes.job.response.safeParse((await call(`/api/jobs/${response.body.data.analysis.job.id}`)).body).success).toBe(true);
-    const dashboard = await call("/api/dashboard"); expect(routes.dashboard.response.safeParse(dashboard.body).success).toBe(true); expect(dashboard.body.data.requestsCompanyConfirmed).toBe(1);
+    const execute = `/api/requests/${requestId}/execute`;
+    expect((await call(execute, "POST", { idempotencyKey: "unique-key-1", channel: "SUPPORTED_EXTERNAL" })).status).toBe(422);
+    const draft = await call(`/api/requests/${requestId}/draft`, "PATCH", { expectedVersion: 0, subject: "Test", body: "Synthetic draft" });
+    expect(draft.status).toBe(200);
+    const handoff = () => call(execute, "POST", { idempotencyKey: "unique-key-1", channel: "USER_HANDOFF" }, { "If-Match": '"1"' });
+    const execution = routes.execute.response.parse((await handoff()).body);
+    expect(execution.meta.simulated).toBe(true);
+    expect(execution.data.status).toBe("PREPARED");
+    expect(execution.data.submittedAt).toBeNull();
+    expect((await handoff()).body.data.timeline).toEqual(execution.data.timeline);
+    const response = await call(`/api/requests/${requestId}/responses`, "POST", { receivedAt: "2026-01-02T00:00:00Z", body: "We have completed your request." });
+    expect(response.status).toBe(409);
+    const dashboard = await call("/api/dashboard"); expect(routes.dashboard.response.safeParse(dashboard.body).success).toBe(true); expect(dashboard.body.data.requestsCompanyConfirmed).toBe(0);
   });
   it("handles rejection, invalid execution, preferences and empty lists", async () => {
-    await signIn(); expect((await call("/api/requests/not-found/execute", "POST", { idempotencyKey: "unique-key-2", channel: "SUPPORTED_EXTERNAL" })).status).toBe(404);
+    const input = { idempotencyKey: "unique-key-2", channel: "USER_HANDOFF" };
+    await signIn(); expect((await call("/api/requests/not-found/execute", "POST", input)).status).toBe(404);
     state.requests.push({ id: "00000000-0000-4000-8000-000000000333", recommendationId: state.recommendations[1].id, serviceId: state.services[1].id, action: "ACCESS", status: "PREPARED", preparedAt: "2026-01-01T00:00:00Z", submittedAt: null, confirmedAt: null, timeline: [], idempotencyKey: null });
-    expect((await call("/api/requests/00000000-0000-4000-8000-000000000333/execute", "POST", { idempotencyKey: "unique-key-2", channel: "SUPPORTED_EXTERNAL" })).status).toBe(409);
+    expect((await call("/api/requests/00000000-0000-4000-8000-000000000333/execute", "POST", input, { "If-Match": '"1"' })).status).toBe(404);
     const id = state.recommendations[1].id; const rejected = await call(`/api/recommendations/${id}/reject`, "POST", {}); expect(routes.reject.response.safeParse(rejected.body).success).toBe(true); expect(rejected.body.data.requestId).toBeNull(); expect((await call(`/api/recommendations/${id}/approve`, "POST", {})).status).toBe(409);
     expect(routes.preferences.response.safeParse((await call("/api/preferences")).body).success).toBe(true);
     const patched = await call("/api/preferences", "PATCH", { notifyOnResponse: false }); expect(routes.updatePreferences.response.safeParse(patched.body).success).toBe(true); expect(patched.body.data.notifyOnResponse).toBe(false);
